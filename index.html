@@ -1,0 +1,105 @@
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<div class="bg-aurora" aria-hidden="true"></div>
+<div class="bg-grain" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand"><span class="brand-mark">HW</span><span>HWloader</span></div>
+    <div class="topbar-right">
+      <span id="userChip" class="chip hidden"></span>
+      <button id="authBtn" class="btn btn-primary" type="button">Войти</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="controls">
+    <div class="field">
+      <label class="label" for="classSelect">Класс</label>
+      <select id="classSelect" class="select"></select>
+    </div>
+    <div class="field grow">
+      <label class="label" for="searchInput">Поиск</label>
+      <div class="search">
+        <input id="searchInput" class="input" type="search" placeholder="Предмет, день или дата…" autocomplete="off">
+        <button id="searchClear" class="search-clear hidden" type="button" aria-label="Очистить">×</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="weekbar">
+    <button id="prevWeek" class="icon-btn" type="button" aria-label="Предыдущая неделя">←</button>
+    <div class="weekbar-mid">
+      <div id="weekRange" class="week-range">—</div>
+      <button id="todayBtn" class="link-btn" type="button">К текущей неделе</button>
+    </div>
+    <button id="nextWeek" class="icon-btn" type="button" aria-label="Следующая неделя">→</button>
+  </section>
+
+  <div class="toolbar">
+    <div id="stats" class="stats"></div>
+    <div class="toolbar-actions">
+      <button id="onlyTodoBtn" class="btn btn-ghost btn-sm" type="button">Скрыть выполненные</button>
+      <button id="refreshBtn" class="btn btn-ghost btn-sm" type="button">Обновить</button>
+      <button id="exportBtn" class="btn btn-ghost btn-sm" type="button">Экспорт</button>
+    </div>
+  </div>
+
+  <div id="banner" class="banner hidden"></div>
+  <div id="schedule" class="days"></div>
+</main>
+
+<footer class="footer">
+  <p>Права на редактирование выдаёт админ.</p>
+  <a class="tg" href="https://t.me/Yar_chev" target="_blank" rel="noopener noreferrer">Telegram: @Yar_chev</a>
+</footer>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<div id="loginModal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <h2 class="modal-title">Вход</h2>
+    <label class="label" for="loginEmail">Email</label>
+    <input id="loginEmail" class="input" type="email" autocomplete="username">
+    <label class="label" for="loginPassword">Пароль</label>
+    <input id="loginPassword" class="input" type="password" autocomplete="current-password">
+    <p id="loginError" class="err hidden"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" data-close="loginModal" type="button">Отмена</button>
+      <button id="loginSubmit" class="btn btn-primary" type="button">Войти</button>
+    </div>
+  </div>
+</div>
+
+<div id="exportModal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <h2 class="modal-title">Экспорт ДЗ</h2>
+    <label class="label" for="exportMode">Считать по какой дате</label>
+    <select id="exportMode" class="select">
+      <option value="date">День, на который задано</option>
+      <option value="updated_at">Когда добавили или изменили</option>
+    </select>
+    <div class="row2">
+      <div><label class="label" for="exportStart">С</label><input id="exportStart" class="input" type="date"></div>
+      <div><label class="label" for="exportEnd">По</label><input id="exportEnd" class="input" type="date"></div>
+    </div>
+    <p class="hint">Класс: <b id="exportClass"></b></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" data-close="exportModal" type="button">Отмена</button>
+      <button id="exportSubmit" class="btn btn-accent" type="button">Скачать .txt</button>
+    </div>
+  </div>
+</div>
+
+<div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <h2 class="modal-title">Подтверди</h2>
+    <p id="confirmText" class="hint"></p>
+    <div class="modal-actions">
+      <button id="confirmNo" class="btn btn-ghost" type="button">Отмена</button>
+      <button id="confirmYes" class="btn btn-danger" type="button">Удалить</button>
+    </div>
+  </div>
+</div>
+<script src="script.js"></script>
