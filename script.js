@@ -316,8 +316,8 @@ async function saveRow(key, rowEl) {
   let mediaUrl = null, mediaHash = null, uploadedPath = null;
 
   try {
-    if (fi.files && fi.files[0]) {
-      const f = fi.files[0];
+      const f = pendingFiles[key] || (fi.files && fi.files[0]) || null;
+    if (f) {
       const ext = String(f.name.split('.').pop() || '').toLowerCase();
       if (!EXT_MIME[ext]) throw new Error('Разрешены только jpg, png, webp, pdf');
       if (f.size > MAX_FILE) throw new Error('Файл больше 10 МБ');
