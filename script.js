@@ -403,12 +403,14 @@ $('schedule').addEventListener('input', function (e) {
 $('schedule').addEventListener('change', function (e) {
   if (!e.target.matches('input[type=file]')) return;
   const f = e.target.files[0];
-  if (!f) return;
+  const key = e.target.closest('.row').querySelector('[data-act="save"]').dataset.key;
+  if (!f) { delete pendingFiles[key]; return; }
   const ext = String(f.name.split('.').pop() || '').toLowerCase();
   if (!EXT_MIME[ext] || f.size > MAX_FILE) {
     toast(!EXT_MIME[ext] ? 'Только jpg, png, webp, pdf' : 'Файл больше 10 МБ', 'danger');
-    e.target.value = ''; return;
+    e.target.value = ''; delete pendingFiles[key]; return;
   }
+  pendingFiles[key] = f;
   e.target.closest('.file-label').firstChild.nodeValue = f.name.slice(0, 18);
 });
 $('schedule').addEventListener('keydown', function (e) {
@@ -567,7 +569,10 @@ $('classSelect').addEventListener('change', function (e) {
   localStorage.setItem('hw_class', S.cls);
   render(); loadWeek();
 });
-window.addEventListener('focus', function () { if (Date.now() - S.fetchedAt > 60000) loadWeek(); });
+window.addEventListener('focus', function () {
+  if (Object.keys(pendingFiles).length) return;
+  if (Date.now() - S.fetchedAt > 60000) loadWeek();
+});
 
 /* ================= ЗАПУСК ================= */
 (function init() {
