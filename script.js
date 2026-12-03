@@ -295,6 +295,7 @@ async function loadWeek() {
   S.loading = false; render();
 }
 /* ================= ФАЙЛЫ ================= */
+const pendingFiles = {};
 async function removeStorage(url) {
   const p = pathFromUrl(url);
   if (!p) return;
