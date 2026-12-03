@@ -352,8 +352,9 @@ async function saveRow(key, rowEl) {
       .single();
     if (res.error) throw res.error;
 
-    S.rows[key] = res.data;
+        S.rows[key] = res.data;
     localStorage.removeItem(draftKey(key));
+    delete pendingFiles[key];
     if (mediaUrl && prev && prev.media_url && prev.media_url !== mediaUrl) await removeStorage(prev.media_url);
 
     btn.textContent = 'Готово'; btn.classList.add('ok');
