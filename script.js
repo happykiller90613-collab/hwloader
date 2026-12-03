@@ -1,7 +1,7 @@
 if (!document.querySelector('meta[name="viewport"]')) {
   const m = document.createElement('meta');
   m.name = 'viewport';
-  m.content = 'width=device-width, initial-scale=1';
+i  m.content = 'width=device-width, initial-scale=1';
   document.head.appendChild(m);
 }
 document.title = 'HWloader';
@@ -263,6 +263,10 @@ function render() {
   box.innerHTML = html || '<p class="empty">Ничего не найдено по запросу «' + esc(S.q) + '».</p>';
   Array.prototype.forEach.call(box.querySelectorAll('.day'), function (el, n) { el.style.setProperty('--d', (n * 60) + 'ms'); });
   Array.prototype.forEach.call(box.querySelectorAll('.ta'), autogrow);
+    Object.keys(pendingFiles).forEach(function (k) {
+    const b = box.querySelector('[data-act="save"][data-key="' + k + '"]');
+    if (b) { const lab = b.closest('.row').querySelector('.file-label'); if (lab) lab.firstChild.nodeValue = pendingFiles[k].name.slice(0, 18); }
+  });
   $('stats').textContent = S.cls + ' · ' + shownDays + ' дн. · заполнено ' + filled + '/' + total + ' · отмечено ' + done +
                            (editable ? ' · режим редактирования' : ' · чтение');
 }
