@@ -16,7 +16,7 @@ const MAX_TEXT = 5000;
 const EXT_MIME = { jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp', pdf:'application/pdf' };
 const CLASSES = ['8Б','9В','9Д','9Е'];
 const CLASS_CODE = { '8Б':'8B', '9В':'9V', '9Д':'9D', '9Е':'9E' };
-const DAYS = ['Понедельник','Вторник','Среда','Четверг','Пятница'];{
+const DAYS = ['Понедельник','Вторник','Среда','Четверг','Пятница'];
 
 /* ================= РАСПИСАНИЕ ================= */
 const SCHEDULE = {
