@@ -6,7 +6,6 @@ if (!document.querySelector('meta[name="viewport"]')) {
 }
 document.title = 'HWloader';
 
-/* ================= НАСТРОЙКИ ================= */
 const SUPABASE_URL = 'https://bzgtaxethjuobnmyrods.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_WIp9unUZLP1kIOgxFSdBig_gsbFtV3V';
 const BUCKET = 'homework_files';
@@ -22,7 +21,6 @@ const CLASS_CODE = { '8Б':'8B', '9В':'9V', '9Д':'9D', '9Е':'9E' };
 const DAYS = ['Понедельник','Вторник','Среда','Четверг','Пятница'];
 const GROUP_SUBJECTS = ['Английский', 'Информатика'];
 
-/* ================= РАСПИСАНИЕ ================= */
 const SCHEDULE = {
   '8Б': {
     1: ['Биология','Алгебра','История','Физика','Английский','Английский','Алгебра'],
@@ -58,7 +56,6 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
 });
 
-/* ================= СОСТОЯНИЕ ================= */
 const S = {
   cls: '9Д', monday: null, rows: {}, user: null, q: '', onlyTodo: false,
   loading: false, fetchedAt: 0,
@@ -107,7 +104,6 @@ function daySlots(dayNum) {
     seen[subject] = idx + 1;
     
     if (isGroupSubject) {
-      // Для английского и информатики создаём 2 слота (0 и 1)
       if (idx === 0) {
         slots.push({ subject: subject, idx: 0, total: 2 });
         slots.push({ subject: subject, idx: 1, total: 2 });
@@ -121,7 +117,7 @@ function daySlots(dayNum) {
 }
 
 function filterSlotsByGroup(slots) {
-  if (isAdmin()) return slots; // Админ видит всё
+  if (isAdmin()) return slots;
   
   return slots.filter(function (s) {
     if (!GROUP_SUBJECTS.includes(s.subject)) return true;
@@ -131,7 +127,7 @@ function filterSlotsByGroup(slots) {
     if (s.subject === 'Информатика' && S.informaticsGroup) {
       return s.idx === (parseInt(S.informaticsGroup) - 1);
     }
-    return true; // Если группа не выбрана — показываем обе
+    return true;
   });
 }
 
@@ -139,7 +135,7 @@ function humanError(e) {
   const m = (e && (e.message || e.error_description)) || String(e);
   if (/row-level security|42501|permission denied/i.test(m)) return 'Нет прав. Войди как редактор этого класса или админ.';
   if (/duplicate key|23505/i.test(m)) return 'Такая запись уже есть — обнови страницу.';
-  if (/check constraint|23514/i.test(m)) return 'Данные не прошли проверку сервера (класс, длина текста или ссылка).';
+  if (/check constraint|23514/i.test(m)) return 'Данные не прошли проверку сервера.';
   if (/Payload too large|413|exceeded the maximum/i.test(m)) return 'Файл больше 10 МБ.';
   if (/mime|content type/i.test(m)) return 'Разрешены только jpg, png, webp, pdf, txt.';
   if (/JWT|expired|refresh/i.test(m)) return 'Сессия истекла — выйди и войди заново.';
@@ -161,8 +157,6 @@ function toast(msg, kind) {
 }
 function showBanner(text, kind) { const b = $('banner'); b.textContent = text; b.className = 'banner ' + kind; }
 function hideBanner() { $('banner').className = 'banner hidden'; }
-
-/* ================= МОДАЛКИ ================= */
 let confirmResolve = null;
 function openModal(id) { $(id).classList.remove('hidden'); const f = $(id).querySelector('input,select,button'); if (f) f.focus(); }
 function closeModal(id) {
@@ -180,7 +174,6 @@ document.addEventListener('click', function (e) {
   const c = e.target.closest('[data-close]');
   if (c) closeModal(c.dataset.close);
   if (e.target.classList.contains('modal')) closeModal(e.target.id);
-  // Закрыть выпадашку настроек при клике вне
   if (!e.target.closest('#settingsDropdown') && !e.target.closest('#settingsBtn')) {
     $('settingsDropdown').classList.add('hidden');
   }
@@ -189,7 +182,6 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') ['loginModal','exportModal','confirmModal'].forEach(function (id) { if (!$(id).classList.contains('hidden')) closeModal(id); });
 });
 
-/* ================= НАСТРОЙКИ ================= */
 function loadSettings() {
   const saved = localStorage.getItem('hw_settings');
   if (saved) {
@@ -257,7 +249,6 @@ $('informaticsGroupSelect').addEventListener('change', function (e) {
   loadWeek();
 });
 
-/* ================= ОТРИСОВКА ================= */
 function paintAuth() {
   const chip = $('userChip'), btn = $('authBtn');
   if (S.user) {
@@ -383,7 +374,6 @@ function render() {
 
 function autogrow(t) { t.style.height = 'auto'; t.style.height = Math.min(320, Math.max(44, t.scrollHeight + 2)) + 'px'; }
 
-/* ================= ЗАГРУЗКА НЕДЕЛИ ================= */
 function readCache(wid) { try { return JSON.parse(localStorage.getItem('hw_cache|' + wid) || 'null'); } catch (e) { return null; } }
 
 async function loadWeek() {
@@ -407,9 +397,7 @@ async function loadWeek() {
     else { S.rows = {}; showBanner(humanError(e), 'err'); }
   }
   S.loading = false; render();
-}
-
-/* ================= ФАЙЛЫ ================= */
+    }
 const pendingFiles = {};
 async function removeStorage(url) {
   const p = pathFromUrl(url);
@@ -426,11 +414,287 @@ async function saveRow(key, rowEl) {
   const content = ta.value.replace(/\s+$/, '');
   if (content.length > MAX_TEXT) { toast('Текст длиннее ' + MAX_TEXT + ' символов', 'danger'); return; }
 
-  const prev = S.rows[key]; 
-  btn.disabled = true; 
-  btn.textContent = '…'; 
-  let mediaUrl = null, mediaHash = null, uploadedPath = null; 
-  try {    const f = pendingFiles[key] || (fi.files && fi.files[0]) || null;  
-  if (f) {      const ext = String(f.name.split('.').pop() || '').toLowerCase();    
-               if (!EXT_MIME[ext]) throw new Error('Разрешены только jpg, png, webp, pdf, txt');  
-               if (f.size > MAX_FILE) throw new Error('Файл больше 10 МБ');      btn.textContent = 'Проверка…';      mediaHash = await sha256(f);      if (mediaHash) {        const dup = await db.from('homework').select('date,subject,lesson_index')          .eq('class_name', S.cls).eq('media_hash', mediaHash).limit(5);        if (!dup.error && (dup.data || []).some(function (r) { return slotKey(r.date, r.subject, r.lesson_index) !== key; })) {          throw new Error('Этот файл уже прикреплён в другом дне или предмете этого класса');        }      }      btn.textContent = 'Загрузка…';      uploadedPath = CLASS_CODE[S.cls] + '/' + p.date + '_' + p.idx + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + ext;      const up = await db.storage.from(BUCKET).upload(uploadedPath, f, { contentType: EXT_MIME[ext], cacheControl: '3600', upsert: false });      if (up.error) throw up.error;      mediaUrl = PUBLIC_PREFIX + uploadedPath.split('/').map(encodeURIComponent).join('/');    }    const payload = { class_name: S.cls, date: p.date, subject: p.subject, lesson_index: p.idx, content: content };    if (mediaUrl) { payload.media_url = mediaUrl; payload.media_hash = mediaHash; }    const res = await db.from('homework')      .upsert(payload, { onConflict: 'class_name,date,subject,lesson_index' })      .select('date,subject,lesson_index,content,media_url,media_hash,author_name,updated_at')      .single();    if (res.error) throw res.error;    S.rows[key] = res.data;    localStorage.removeItem(draftKey(key));    delete pendingFiles[key];    if (mediaUrl && prev && prev.media_url && prev.media_url !== mediaUrl) await removeStorage(prev.media_url);    btn.textContent = 'Готово'; btn.classList.add('ok');    toast('Сохранено', 'success');    setTimeout(render, 450);  } catch (e) {    if (uploadedPath) await removeStorage(PUBLIC_PREFIX + uploadedPath);    toast(humanError(e), 'danger');    btn.disabled = false; btn.textContent = 'Сохранить';  }}async function deleteFile(key) {  const r = S.rows[key];  if (!r || !r.media_url) return;  const ok = await askConfirm('Удалить прикреплённый файл? Текст ДЗ останется.');  if (!ok) return;  const p = keyParts(key), url = r.media_url;  const res = await db.from('homework').update({ media_url: null, media_hash: null })    .eq('class_name', S.cls).eq('date', p.date).eq('subject', p.subject).eq('lesson_index', p.idx);  if (res.error) { toast(humanError(res.error), 'danger'); return; }  await removeStorage(url);  r.media_url = null; r.media_hash = null;  render(); toast('Файл удалён', 'success');}/* ================= СОБЫТИЯ СПИСКА ================= */let draftTimer = null;$('schedule').addEventListener('click', function (e) {  const el = e.target.closest('[data-act]');  if (!el) return;  const act = el.dataset.act, key = el.dataset.key;  if (act === 'save') saveRow(key, el.closest('.row'));  else if (act === 'delfile') deleteFile(key);  else if (act === 'done') {    const k = doneKey(key);    if (localStorage.getItem(k) === '1') localStorage.removeItem(k); else localStorage.setItem(k, '1');    render();  } else if (act === 'revert') {    localStorage.removeItem(draftKey(key));    render(); toast('Черновик сброшен', 'warn');  } else if (act === 'copyday') copyDay(parseInt(el.dataset.day, 10));});$('schedule').addEventListener('input', function (e) {  if (!e.target.matches('textarea')) return;  const t = e.target;  autogrow(t);  clearTimeout(draftTimer);  draftTimer = setTimeout(function () { localStorage.setItem(draftKey(t.dataset.key), t.value); }, 300);});$('schedule').addEventListener('change', function (e) {  if (!e.target.matches('input[type=file]')) return;  const f = e.target.files[0];  const key = e.target.closest('.row').querySelector('[data-act="save"]').dataset.key;  if (!f) { delete pendingFiles[key]; return; }  const ext = String(f.name.split('.').pop() || '').toLowerCase();  if (!EXT_MIME[ext] || f.size > MAX_FILE) {    toast(!EXT_MIME[ext] ? 'Только jpg, png, webp, pdf, txt' : 'Файл больше 10 МБ', 'danger');    e.target.value = ''; delete pendingFiles[key]; return;  }  pendingFiles[key] = f;  e.target.closest('.file-label').firstChild.nodeValue = f.name.slice(0, 18);});$('schedule').addEventListener('keydown', function (e) {  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.matches('textarea')) {    const row = e.target.closest('.row');    saveRow(row.querySelector('[data-act="save"]').dataset.key, row);  }});function dayText(i) {  const date = addDays(S.monday, i), ds = ymd(date);  let t = DAYS[i] + ', ' + dmyFull(date) + '\n';  daySlots(i + 1).forEach(function (s) {    const r = S.rows[slotKey(ds, s.subject, s.idx)];    t += '• ' + s.subject + (s.total > 1 ? ' (' + (s.idx + 1) + '-я группа)' : '') + ': ' +         ((r && r.content && r.content.trim()) ? r.content.trim() : '—') +         ((r && safeUrl(r.media_url)) ? ' [файл: ' + safeUrl(r.media_url) + ']' : '') + '\n';  });  return t;}async function copyDay(i) {  const text = dayText(i);  try { await navigator.clipboard.writeText(text); toast('День скопирован', 'success'); }  catch (e) {    const t = document.createElement('textarea');    t.value = text; document.body.appendChild(t); t.select();    try { document.execCommand('copy'); toast('День скопирован', 'success'); } catch (e2) { toast('Не удалось скопировать', 'danger'); }    t.remove();  }}/* ================= ВХОД ================= */async function refreshUser(session) {  if (!session) { S.user = null; paintAuth(); return; }  const res = await db.from('profiles').select('role,class_name,display_name,email,english_group,informatics_group').eq('id', session.user.id).maybeSingle();  const d = res.data;  S.user = {    id: session.user.id, email: session.user.email,    role: (d && d.role) || 'user',    class_name: (d && d.class_name) || null,    display_name: (d && d.display_name) || session.user.email.split('@')[0]  };  // Загрузить настройки из БД  if (d && d.english_group) S.englishGroup = String(d.english_group);  if (d && d.informatics_group) S.informaticsGroup = String(d.informatics_group);  updateSettingsUI();  saveSettingsToStorage();  paintAuth();}$('authBtn').addEventListener('click', async function () {  if (S.user) { await db.auth.signOut(); S.user = null; paintAuth(); render(); toast('Вышел', 'warn'); }  else openModal('loginModal');});$('loginSubmit').addEventListener('click', doLogin);['loginEmail','loginPassword'].forEach(function (id) {  $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });});async function doLogin() {  const btn = $('loginSubmit'), err = $('loginError');  err.className = 'err hidden';  btn.disabled = true; btn.textContent = 'Вход…';  const res = await db.auth.signInWithPassword({    email: $('loginEmail').value.trim(),    password: $('loginPassword').value  });  btn.disabled = false; btn.textContent = 'Войти';  if (res.error) { err.textContent = humanError(res.error); err.className = 'err'; return; }  $('loginPassword').value = '';  closeModal('loginModal');  await refreshUser(res.data.session);  render(); loadWeek();  toast('Привет, ' + S.user.display_name, 'success');}/* ================= ЭКСПОРТ ================= */$('exportBtn').addEventListener('click', function () {  const t = ymd(new Date());  $('exportStart').value = ymd(S.monday);  $('exportEnd').value = t > ymd(addDays(S.monday, 4)) ? ymd(addDays(S.monday, 4)) : t;  $('exportClass').textContent = S.cls;  openModal('exportModal');});async function fetchRange(from, to, mode) {  let all = [], start = 0; const page = 500;  for (;;) {    let q = db.from('homework')      .select('date,subject,lesson_index,content,media_url,author_name,updated_at')      .eq('class_name', S.cls).order('date', { ascending: true }).order('subject', { ascending: true })      .range(start, start + page - 1);    if (mode === 'date') q = q.gte('date', from).lte('date', to);    else q = q.gte('updated_at', new Date(from + 'T00:00:00').toISOString())              .lte('updated_at', new Date(to + 'T23:59:59.999').toISOString());    const res = await q;    if (res.error) throw res.error;    all = all.concat(res.data || []);    if (!res.data || res.data.length < page || start > 20000) break;    start += page;  }  return all;}$('exportSubmit').addEventListener('click', async function () {  const from = $('exportStart').value, to = $('exportEnd').value, mode = $('exportMode').value;  const btn = $('exportSubmit');  if (!from || !to) { toast('Выбери обе даты', 'danger'); return; }  if (from > to) { toast('Дата «С» позже даты «По»', 'danger'); return; }  btn.disabled = true; btn.textContent = 'Готовлю…';  try {    const rows = await fetchRange(from, to, mode);    let text = 'Домашнее задание · ' + S.cls + '\nПериод: ' + dmyFull(parseYmd(from)) + ' — ' + dmyFull(parseYmd(to)) +               '\nОтбор: ' + (mode === 'date' ? 'день, на который задано' : 'дата добавления/изменения') + '\n';    if (!rows.length) text += '\nЗа этот период записей нет.\n';    let cur = '';    rows.forEach(function (r) {      if (r.date !== cur) {        cur = r.date;        const d = parseYmd(cur);        text += '\n=== ' + dmyFull(d) + ', ' + DAYS[(d.getDay() + 6) % 7] + ' ===\n';      }      const has = (r.content && r.content.trim()) || safeUrl(r.media_url);      if (!has) return;      text += '\n' + r.subject + (r.lesson_index ? ' (' + (r.lesson_index + 1) + '-я группа)' : '') + ':\n';      if (r.content && r.content.trim()) text += r.content.trim() + '\n';      if (safeUrl(r.media_url)) text += 'Файл: ' + safeUrl(r.media_url) + '\n';      if (r.author_name) text += '— ' + r.author_name + (r.updated_at ? ', ' + stamp(r.updated_at) : '') + '\n';    });    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });    const a = document.createElement('a');    a.href = URL.createObjectURL(blob);    a.download = 'HW_' + CLASS_CODE[S.cls] + '_' + from + '_' + to + '.txt';    document.body.appendChild(a); a.click(); a.remove();    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);    closeModal('exportModal');    toast('Скачано записей: ' + rows.length, 'success');  } catch (e) { toast(humanError(e), 'danger'); }  btn.disabled = false; btn.textContent = 'Скачать .txt';});/* ================= НАВИГАЦИЯ ================= */let searchTimer = null;$('searchInput').addEventListener('input', function (e) {  const v = e.target.value;  $('searchClear').classList.toggle('hidden', !v);  clearTimeout(searchTimer);  searchTimer = setTimeout(function () { S.q = v; render(); }, 220);});$('searchClear').addEventListener('click', function () {  $('searchInput').value = ''; S.q = ''; this.classList.add('hidden'); render();});$('prevWeek').addEventListener('click', function () { S.monday = addDays(S.monday, -7); loadWeek(); });$('nextWeek').addEventListener('click', function () { S.monday = addDays(S.monday, 7); loadWeek(); });$('todayBtn').addEventListener('click', function () { S.monday = mondayOf(new Date()); loadWeek(); });$('refreshBtn').addEventListener('click', function () { loadWeek(); toast('Обновляю…', 'warn'); });$('onlyTodoBtn').addEventListener('click', function () {  S.onlyTodo = !S.onlyTodo;  this.classList.toggle('on', S.onlyTodo);  this.textContent = S.onlyTodo ? 'Показать все' : 'Скрыть выполненные';  render();});$('classSelect').addEventListener('change', function (e) {  S.cls = e.target.value;  localStorage.setItem('hw_class', S.cls);  render(); loadWeek();});window.addEventListener('focus', function () {  if (Object.keys(pendingFiles).length) return;  if (Date.now() - S.fetchedAt > 60000) loadWeek();});/* ================= ЗАПУСК ================= */(function init() {  const sel = $('classSelect');  sel.innerHTML = CLASSES.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');  const saved = localStorage.getItem('hw_class');  S.cls = CLASSES.indexOf(saved) >= 0 ? saved : '9Д';  sel.value = S.cls;  S.monday = mondayOf(new Date());    loadSettings();  updateSettingsUI();  paintAuth(); render();  db.auth.getSession().then(function (r) { return refreshUser(r.data.session); })    .then(function () { render(); loadWeek(); })    .catch(function () { loadWeek(); });  db.auth.onAuthStateChange(function (event, session) {    if (event === 'TOKEN_REFRESHED') return;    refreshUser(session).then(render);  });})();
+  const prev = S.rows[key];
+  btn.disabled = true; btn.textContent = '…';
+  let mediaUrl = null, mediaHash = null, uploadedPath = null;
+
+  try {
+    const f = pendingFiles[key] || (fi.files && fi.files[0]) || null;
+    if (f) {
+      const ext = String(f.name.split('.').pop() || '').toLowerCase();
+      if (!EXT_MIME[ext]) throw new Error('Разрешены только jpg, png, webp, pdf, txt');
+      if (f.size > MAX_FILE) throw new Error('Файл больше 10 МБ');
+
+      btn.textContent = 'Проверка…';
+      mediaHash = await sha256(f);
+      if (mediaHash) {
+        const dup = await db.from('homework').select('date,subject,lesson_index')
+          .eq('class_name', S.cls).eq('media_hash', mediaHash).limit(5);
+        if (!dup.error && (dup.data || []).some(function (r) { return slotKey(r.date, r.subject, r.lesson_index) !== key; })) {
+          throw new Error('Этот файл уже прикреплён в другом дне или предмете этого класса');
+        }
+      }
+
+      btn.textContent = 'Загрузка…';
+      uploadedPath = CLASS_CODE[S.cls] + '/' + p.date + '_' + p.idx + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+      const up = await db.storage.from(BUCKET).upload(uploadedPath, f, { contentType: EXT_MIME[ext], cacheControl: '3600', upsert: false });
+      if (up.error) throw up.error;
+      mediaUrl = PUBLIC_PREFIX + uploadedPath.split('/').map(encodeURIComponent).join('/');
+    }
+
+    const payload = { class_name: S.cls, date: p.date, subject: p.subject, lesson_index: p.idx, content: content };
+    if (mediaUrl) { payload.media_url = mediaUrl; payload.media_hash = mediaHash; }
+
+    const res = await db.from('homework')
+      .upsert(payload, { onConflict: 'class_name,date,subject,lesson_index' })
+      .select('date,subject,lesson_index,content,media_url,media_hash,author_name,updated_at')
+      .single();
+    if (res.error) throw res.error;
+
+    S.rows[key] = res.data;
+    localStorage.removeItem(draftKey(key));
+    delete pendingFiles[key];
+    if (mediaUrl && prev && prev.media_url && prev.media_url !== mediaUrl) await removeStorage(prev.media_url);
+
+    btn.textContent = 'Готово'; btn.classList.add('ok');
+    toast('Сохранено', 'success');
+    setTimeout(render, 450);
+  } catch (e) {
+    if (uploadedPath) await removeStorage(PUBLIC_PREFIX + uploadedPath);
+    toast(humanError(e), 'danger');
+    btn.disabled = false; btn.textContent = 'Сохранить';
+  }
+}
+
+async function deleteFile(key) {
+  const r = S.rows[key];
+  if (!r || !r.media_url) return;
+  const ok = await askConfirm('Удалить прикреплённый файл? Текст ДЗ останется.');
+  if (!ok) return;
+  const p = keyParts(key), url = r.media_url;
+  const res = await db.from('homework').update({ media_url: null, media_hash: null })
+    .eq('class_name', S.cls).eq('date', p.date).eq('subject', p.subject).eq('lesson_index', p.idx);
+  if (res.error) { toast(humanError(res.error), 'danger'); return; }
+  await removeStorage(url);
+  r.media_url = null; r.media_hash = null;
+  render(); toast('Файл удалён', 'success');
+}
+
+let draftTimer = null;
+$('schedule').addEventListener('click', function (e) {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act, key = el.dataset.key;
+  if (act === 'save') saveRow(key, el.closest('.row'));
+  else if (act === 'delfile') deleteFile(key);
+  else if (act === 'done') {
+    const k = doneKey(key);
+    if (localStorage.getItem(k) === '1') localStorage.removeItem(k); else localStorage.setItem(k, '1');
+    render();
+  } else if (act === 'revert') {
+    localStorage.removeItem(draftKey(key));
+    render(); toast('Черновик сброшен', 'warn');
+  } else if (act === 'copyday') copyDay(parseInt(el.dataset.day, 10));
+});
+$('schedule').addEventListener('input', function (e) {
+  if (!e.target.matches('textarea')) return;
+  const t = e.target;
+  autogrow(t);
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(function () { localStorage.setItem(draftKey(t.dataset.key), t.value); }, 300);
+});
+$('schedule').addEventListener('change', function (e) {
+  if (!e.target.matches('input[type=file]')) return;
+  const f = e.target.files[0];
+  const key = e.target.closest('.row').querySelector('[data-act="save"]').dataset.key;
+  if (!f) { delete pendingFiles[key]; return; }
+  const ext = String(f.name.split('.').pop() || '').toLowerCase();
+  if (!EXT_MIME[ext] || f.size > MAX_FILE) {
+    toast(!EXT_MIME[ext] ? 'Только jpg, png, webp, pdf, txt' : 'Файл больше 10 МБ', 'danger');
+    e.target.value = ''; delete pendingFiles[key]; return;
+  }
+  pendingFiles[key] = f;
+  e.target.closest('.file-label').firstChild.nodeValue = f.name.slice(0, 18);
+});
+$('schedule').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.matches('textarea')) {
+    const row = e.target.closest('.row');
+    saveRow(row.querySelector('[data-act="save"]').dataset.key, row);
+  }
+});
+
+function dayText(i) {
+  const date = addDays(S.monday, i), ds = ymd(date);
+  let t = DAYS[i] + ', ' + dmyFull(date) + '\n';
+  daySlots(i + 1).forEach(function (s) {
+    const r = S.rows[slotKey(ds, s.subject, s.idx)];
+    t += '• ' + s.subject + (s.total > 1 ? ' (' + (s.idx + 1) + '-я группа)' : '') + ': ' +
+         ((r && r.content && r.content.trim()) ? r.content.trim() : '—') +
+         ((r && safeUrl(r.media_url)) ? ' [файл: ' + safeUrl(r.media_url) + ']' : '') + '\n';
+  });
+  return t;
+}
+async function copyDay(i) {
+  const text = dayText(i);
+  try { await navigator.clipboard.writeText(text); toast('День скопирован', 'success'); }
+  catch (e) {
+    const t = document.createElement('textarea');
+    t.value = text; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); toast('День скопирован', 'success'); } catch (e2) { toast('Не удалось скопировать', 'danger'); }
+    t.remove();
+  }
+}
+
+async function refreshUser(session) {
+  if (!session) { S.user = null; paintAuth(); return; }
+  const res = await db.from('profiles').select('role,class_name,display_name,email,english_group,informatics_group').eq('id', session.user.id).maybeSingle();
+  const d = res.data;
+  S.user = {
+    id: session.user.id, email: session.user.email,
+    role: (d && d.role) || 'user',
+    class_name: (d && d.class_name) || null,
+    display_name: (d && d.display_name) || session.user.email.split('@')[0]
+  };
+  if (d && d.english_group) S.englishGroup = String(d.english_group);
+  if (d && d.informatics_group) S.informaticsGroup = String(d.informatics_group);
+  updateSettingsUI();
+  saveSettingsToStorage();
+  paintAuth();
+}
+$('authBtn').addEventListener('click', async function () {
+  if (S.user) { await db.auth.signOut(); S.user = null; paintAuth(); render(); toast('Вышел', 'warn'); }
+  else openModal('loginModal');
+});
+$('loginSubmit').addEventListener('click', doLogin);
+['loginEmail','loginPassword'].forEach(function (id) {
+  $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
+});
+async function doLogin() {
+  const btn = $('loginSubmit'), err = $('loginError');
+  err.className = 'err hidden';
+  btn.disabled = true; btn.textContent = 'Вход…';
+  const res = await db.auth.signInWithPassword({
+    email: $('loginEmail').value.trim(),
+    password: $('loginPassword').value
+  });
+  btn.disabled = false; btn.textContent = 'Войти';
+  if (res.error) { err.textContent = humanError(res.error); err.className = 'err'; return; }
+  $('loginPassword').value = '';
+  closeModal('loginModal');
+  await refreshUser(res.data.session);
+  render(); loadWeek();
+  toast('Привет, ' + S.user.display_name, 'success');
+        }
+$('exportBtn').addEventListener('click', function () {
+  const t = ymd(new Date());
+  $('exportStart').value = ymd(S.monday);
+  $('exportEnd').value = t > ymd(addDays(S.monday, 4)) ? ymd(addDays(S.monday, 4)) : t;
+  $('exportClass').textContent = S.cls;
+  openModal('exportModal');
+});
+async function fetchRange(from, to, mode) {
+  let all = [], start = 0; const page = 500;
+  for (;;) {
+    let q = db.from('homework')
+      .select('date,subject,lesson_index,content,media_url,author_name,updated_at')
+      .eq('class_name', S.cls).order('date', { ascending: true }).order('subject', { ascending: true })
+      .range(start, start + page - 1);
+    if (mode === 'date') q = q.gte('date', from).lte('date', to);
+    else q = q.gte('updated_at', new Date(from + 'T00:00:00').toISOString())
+              .lte('updated_at', new Date(to + 'T23:59:59.999').toISOString());
+    const res = await q;
+    if (res.error) throw res.error;
+    all = all.concat(res.data || []);
+    if (!res.data || res.data.length < page || start > 20000) break;
+    start += page;
+  }
+  return all;
+}
+$('exportSubmit').addEventListener('click', async function () {
+  const from = $('exportStart').value, to = $('exportEnd').value, mode = $('exportMode').value;
+  const btn = $('exportSubmit');
+  if (!from || !to) { toast('Выбери обе даты', 'danger'); return; }
+  if (from > to) { toast('Дата «С» позже даты «По»', 'danger'); return; }
+  btn.disabled = true; btn.textContent = 'Готовлю…';
+  try {
+    const rows = await fetchRange(from, to, mode);
+    let text = 'Домашнее задание · ' + S.cls + '\nПериод: ' + dmyFull(parseYmd(from)) + ' — ' + dmyFull(parseYmd(to)) +
+               '\nОтбор: ' + (mode === 'date' ? 'день, на который задано' : 'дата добавления/изменения') + '\n';
+    if (!rows.length) text += '\nЗа этот период записей нет.\n';
+    let cur = '';
+    rows.forEach(function (r) {
+      if (r.date !== cur) {
+        cur = r.date;
+        const d = parseYmd(cur);
+        text += '\n=== ' + dmyFull(d) + ', ' + DAYS[(d.getDay() + 6) % 7] + ' ===\n';
+      }
+      const has = (r.content && r.content.trim()) || safeUrl(r.media_url);
+      if (!has) return;
+      text += '\n' + r.subject + (r.lesson_index ? ' (' + (r.lesson_index + 1) + '-я группа)' : '') + ':\n';
+      if (r.content && r.content.trim()) text += r.content.trim() + '\n';
+      if (safeUrl(r.media_url)) text += 'Файл: ' + safeUrl(r.media_url) + '\n';
+      if (r.author_name) text += '— ' + r.author_name + (r.updated_at ? ', ' + stamp(r.updated_at) : '') + '\n';
+    });
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'HW_' + CLASS_CODE[S.cls] + '_' + from + '_' + to + '.txt';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    closeModal('exportModal');
+    toast('Скачано записей: ' + rows.length, 'success');
+  } catch (e) { toast(humanError(e), 'danger'); }
+  btn.disabled = false; btn.textContent = 'Скачать .txt';
+});
+
+let searchTimer = null;
+$('searchInput').addEventListener('input', function (e) {
+  const v = e.target.value;
+  $('searchClear').classList.toggle('hidden', !v);
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(function () { S.q = v; render(); }, 220);
+});
+$('searchClear').addEventListener('click', function () {
+  $('searchInput').value = ''; S.q = ''; this.classList.add('hidden'); render();
+});
+$('prevWeek').addEventListener('click', function () { S.monday = addDays(S.monday, -7); loadWeek(); });
+$('nextWeek').addEventListener('click', function () { S.monday = addDays(S.monday, 7); loadWeek(); });
+$('todayBtn').addEventListener('click', function () { S.monday = mondayOf(new Date()); loadWeek(); });
+$('refreshBtn').addEventListener('click', function () { loadWeek(); toast('Обновляю…', 'warn'); });
+$('onlyTodoBtn').addEventListener('click', function () {
+  S.onlyTodo = !S.onlyTodo;
+  this.classList.toggle('on', S.onlyTodo);
+  this.textContent = S.onlyTodo ? 'Показать все' : 'Скрыть выполненные';
+  render();
+});
+$('classSelect').addEventListener('change', function (e) {
+  S.cls = e.target.value;
+  localStorage.setItem('hw_class', S.cls);
+  render(); loadWeek();
+});
+window.addEventListener('focus', function () {
+  if (Object.keys(pendingFiles).length) return;
+  if (Date.now() - S.fetchedAt > 60000) loadWeek();
+});
+
+(function init() {
+  const sel = $('classSelect');
+  sel.innerHTML = CLASSES.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');
+  const saved = localStorage.getItem('hw_class');
+  S.cls = CLASSES.indexOf(saved) >= 0 ? saved : '9Д';
+  sel.value = S.cls;
+  S.monday = mondayOf(new Date());
+  
+  loadSettings();
+  updateSettingsUI();
+  paintAuth(); render();
+
+  db.auth.getSession().then(function (r) { return refreshUser(r.data.session); })
+    .then(function () { render(); loadWeek(); })
+    .catch(function () { loadWeek(); });
+
+  db.auth.onAuthStateChange(function (event, session) {
+    if (event === 'TOKEN_REFRESHED') return;
+    refreshUser(session).then(render);
+  });
+})();
