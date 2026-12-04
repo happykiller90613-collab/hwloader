@@ -357,6 +357,7 @@ async function saveRow(key, rowEl) {
 
     btn.textContent = 'Готово'; btn.classList.add('ok');
     toast('Сохранено', 'success');
+    if (fi) fi.value = '';
     setTimeout(render, 450);
   } catch (e) {
     if (uploadedPath) await removeStorage(PUBLIC_PREFIX + uploadedPath);
