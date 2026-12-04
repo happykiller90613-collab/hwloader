@@ -15,9 +15,40 @@
   <div class="topbar-in">
     <div class="brand"><span class="brand-mark">HW</span><span>HWloader</span></div>
     <div class="topbar-right">
-      <span id="userChip" class="chip hidden"></span>
-      <button id="authBtn" class="btn btn-primary" type="button">Войти</button>
-    </div>
+  <span id="userChip" class="chip hidden"></span>
+  <button id="settingsBtn" class="btn btn-ghost btn-icon" type="button" title="Настройки">⚙️</button>
+  <button id="authBtn" class="btn btn-primary" type="button">Войти</button>
+</div>
+
+<!-- Выпадашка настроек -->
+<div id="settingsDropdown" class="dropdown hidden">
+  <div class="dropdown-section">
+    <div class="dropdown-label">Тема</div>
+    <select id="themeSelect" class="select-sm">
+      <option value="dark">Тёмная</option>
+      <option value="light">Светлая</option>
+      <option value="amoled">AMOLED</option>
+      <option value="blue">Синяя</option>
+      <option value="purple">Фиолетовая</option>
+    </select>
+  </div>
+  <div class="dropdown-section">
+    <div class="dropdown-label">Английский</div>
+    <select id="englishGroupSelect" class="select-sm">
+      <option value="">Обе группы</option>
+      <option value="1">1-я группа</option>
+      <option value="2">2-я группа</option>
+    </select>
+  </div>
+  <div class="dropdown-section">
+    <div class="dropdown-label">Информатика</div>
+    <select id="informaticsGroupSelect" class="select-sm">
+      <option value="">Обе группы</option>
+      <option value="1">1-я группа</option>
+      <option value="2">2-я группа</option>
+    </select>
+  </div>
+</div>
   </div>
 </header>
 
