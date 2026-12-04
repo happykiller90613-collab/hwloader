@@ -137,3 +137,41 @@ body{background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden;
 .toast.out{opacity:0;transform:translateY(6px);transition:.3s}
 @media (max-width:520px){ .toolbar{align-items:flex-start} .btn{padding:9px 12px} }
 @media (prefers-reduced-motion:reduce){ *{animation:none !important;transition:none !important} .day{opacity:1;transform:none} }
+/* ================= ТЕМЫ ================= */
+[data-theme="light"] {
+  --bg: #f5f7fa; --bg2: #e8ecf1; --surf: #ffffff; --surf2: #f0f2f5; --line: #d1d5db;
+  --txt: #1f2937; --mut: #6b7280; --dim: #9ca3af;
+  --green: #10b981; --green2: #059669; --cyan: #0ea5e9; --violet: #8b5cf6; --amber: #f59e0b; --red: #ef4444;
+}
+[data-theme="amoled"] {
+  --bg: #000000; --bg2: #0a0a0a; --surf: #111111; --surf2: #1a1a1a; --line: #2a2a2a;
+  --txt: #e8eefc; --mut: #93a3c4; --dim: #6b7ba0;
+  --green: #34d399; --green2: #10b981; --cyan: #22d3ee; --violet: #a78bfa; --amber: #fbbf24; --red: #fb7185;
+}
+[data-theme="blue"] {
+  --bg: #0a1628; --bg2: #0f1f3d; --surf: #162a4f; --surf2: #1e3560; --line: #2a4a7f;
+  --txt: #e0e7ff; --mut: #93a3c4; --dim: #6b7ba0;
+  --green: #60a5fa; --green2: #3b82f6; --cyan: #38bdf8; --violet: #818cf8; --amber: #fbbf24; --red: #f87171;
+}
+[data-theme="purple"] {
+  --bg: #1a0f2e; --bg2: #251640; --surf: #2d1f4e; --surf2: #3a2860; --line: #4a3570;
+  --txt: #f3e8ff; --mut: #c4b5d4; --dim: #9b8ab0;
+  --green: #c084fc; --green2: #a855f7; --cyan: #e879f9; --violet: #d946ef; --amber: #fbbf24; --red: #fb7185;
+}
+
+/* ================= ВЫПАДАШКА ================= */
+.btn-icon { padding: 8px 10px; font-size: 16px; }
+.dropdown {
+  position: absolute; top: 50px; right: 14px; z-index: 50;
+  background: var(--surf); border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px; min-width: 200px; box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+}
+.dropdown-section { margin-bottom: 10px; }
+.dropdown-section:last-child { margin-bottom: 0; }
+.dropdown-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--dim); margin-bottom: 4px; }
+.select-sm {
+  width: 100%; background: var(--surf2); color: var(--txt); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 8px; font-size: 13px; outline: none;
+}
+.select-sm:focus { border-color: var(--green); }
+.topbar-right { position: relative; }
