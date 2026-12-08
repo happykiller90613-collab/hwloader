@@ -98,6 +98,39 @@ function daySlots(dayNum) {
   const seen = {};
   const slots = [];
   
+  // Получаем исключения для этой недели и дня
+  const exceptions = S.scheduleExceptions || {};
+  const dayExceptions = exceptions[dayNum] || [];
+  
+  list.forEach(function (subject, idx) {
+    const isGroupSubject = GROUP_SUBJECTS.includes(subject);
+    const position = idx;
+    
+    // Проверяем, не отменён ли урок
+    const isCancelled = dayExceptions.some(ex => 
+      ex.original_subject === subject && 
+      ex.original_position === position && 
+      ex.action === 'cancel'
+    );
+    
+    if (isCancelled) return; // Пропускаем отменённый урок
+    
+    const seenIdx = seen[subject] || 0;
+    seen[subject] = seenIdx + 1;
+    
+    if (isGroupSubject) {
+      if (seenIdx === 0) {
+        slots.push({ subject: subject, idx: 0, total: 2 });
+        slots.push({ subject: subject, idx: 1, total: 2 });
+      }
+    } else {
+      slots.push({ subject: subject, idx: 0, total: 1 });
+    }
+  });
+  
+  return slots;
+}
+  
   list.forEach(function (subject) {
     const isGroupSubject = GROUP_SUBJECTS.includes(subject);
     const idx = seen[subject] || 0;
