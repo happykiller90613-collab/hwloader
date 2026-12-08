@@ -457,6 +457,7 @@ async function deleteFile(key) {
   await removeStorage(url);
   r.media_url = null; r.media_hash = null;
   render(); toast('Файл удалён', 'success');
+  await logChange('hw_file_delete', p.subject, 1, p.idx, null, false, null, p.date);
 }
 
 function dayText(i) {
