@@ -326,8 +326,7 @@ function render() {
         const r = S.rows[k] || null;
         const content = r && r.content != null ? String(r.content) : '';
         const url = safeUrl(r && r.media_url);
-        const badge = s.total > 1 ? '<span class="badge lesson">' + (s.idx + 1) + '-я группа</span>' : '';
-        body += '<li class="row"><div class="row-head"><span class="subj">' + esc(s.subject) + '</span>' + badge;
+        const badge = s.total > 1 ? '<span class="badge lesson">' + (s.idx + 1) + (GROUP_SUBJECTS.indexOf(s.subject) >= 0 ? '-я группа' : '-й урок') + '</span>' : ''; body += '<li class="row"><div class="row-head"><span class="subj">' + esc(s.subject) + '</span>' + badge;
         if (editable) {
           const draft = localStorage.getItem(draftKey(k));
           const val = draft != null ? draft : content;
