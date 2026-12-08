@@ -423,6 +423,23 @@ async function loadWeek() {
     const rows = {};
     (res.data || []).forEach(function (r) { rows[slotKey(r.date, r.subject, r.lesson_index)] = r; });
     S.rows = rows; S.fetchedAt = Date.now();
+        // Загружаем исключения расписания
+    const excRes = await db.from('schedule_exceptions')
+      .select('day_of_week,original_subject,original_position,action')
+      .eq('class_name', S.cls)
+      .eq('week_start', ymd(S.monday));
+    
+    if (!excRes.error && excRes.data) {
+      S.scheduleExceptions = {};
+      excRes.data.forEach(ex => {
+        if (!S.scheduleExceptions[ex.day_of_week]) {
+          S.scheduleExceptions[ex.day_of_week] = [];
+        }
+        S.scheduleExceptions[ex.day_of_week].push(ex);
+      });
+    } else {
+      S.scheduleExceptions = {};
+    }
     try { localStorage.setItem('hw_cache|' + wid, JSON.stringify({ t: Date.now(), rows: rows })); } catch (e) {}
   } catch (e) {
     const c = readCache(wid);
