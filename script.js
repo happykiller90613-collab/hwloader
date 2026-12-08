@@ -697,4 +697,351 @@ window.addEventListener('focus', function () {
     if (event === 'TOKEN_REFRESHED') return;
     refreshUser(session).then(render);
   });
+  /* ================= РЕДАКТИРОВАНИЕ РАСПИСАНИЯ ================= */
+let currentEditWeek = null;
+let draggedItem = null;
+let editState = {}; // хранит изменения до сохранения
+
+$('scheduleEditBtn').addEventListener('click', function () {
+  if (!canEdit()) { toast('Нет прав на редактирование расписания', 'danger'); return; }
+  currentEditWeek = ymd(S.monday);
+  editState = {};
+  openScheduleEditModal();
+});
+
+function openScheduleEditModal() {
+  const container = $('scheduleEditDays');
+  container.innerHTML = '';
+  
+  for (let dayNum = 1; dayNum <= 5; dayNum++) {
+    const dayDiv = document.createElement('div');
+    dayDiv.className = 'schedule-day-edit';
+    dayDiv.dataset.day = dayNum;
+    
+    const title = document.createElement('div');
+    title.className = 'schedule-day-title';
+    title.textContent = DAYS[dayNum - 1] + ' (' + dmy(addDays(S.monday, dayNum - 1)) + ')';
+    dayDiv.appendChild(title);
+    
+    const itemsList = document.createElement('div');
+    itemsList.className = 'schedule-items-list';
+    itemsList.dataset.day = dayNum;
+    
+    const subjects = SCHEDULE[S.cls][dayNum] || [];
+    subjects.forEach(function (subj, idx) {
+      const item = createScheduleItem(subj, idx, dayNum);
+      itemsList.appendChild(item);
+    });
+    
+    dayDiv.appendChild(itemsList);
+    container.appendChild(dayDiv);
+    
+    // Drag-and-drop для списка
+    itemsList.addEventListener('dragover', handleDragOver);
+    itemsList.addEventListener('drop', handleDrop);
+  }
+  
+  openModal('scheduleEditModal');
+}
+
+function createScheduleItem(subject, position, dayNum) {
+  const item = document.createElement('div');
+  item.className = 'schedule-item';
+  item.draggable = true;
+  item.dataset.subject = subject;
+  item.dataset.position = position;
+  item.dataset.day = dayNum;
+  
+  // Проверяем, есть ли уже исключение
+  const key = dayNum + '_' + position;
+  const isCancelled = editState[key] === 'cancelled';
+  if (isCancelled) item.classList.add('cancelled');
+  
+  item.innerHTML = `
+    <span class="drag-handle">⋮⋮</span>
+    <span class="subj-name">${esc(subject)}</span>
+    <button class="cancel-btn" type="button" title="Отменить урок">${isCancelled ? '↺' : '×'}</button>
+  `;
+  
+  item.addEventListener('dragstart', handleDragStart);
+  item.addEventListener('dragend', handleDragEnd);
+  
+  const cancelBtn = item.querySelector('.cancel-btn');
+  cancelBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    toggleCancel(subject, position, dayNum, item);
+  });
+  
+  return item;
+ }
+  function handleDragStart(e) {
+  draggedItem = this;
+  this.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', '');
+}
+
+function handleDragEnd(e) {
+  this.classList.remove('dragging');
+  document.querySelectorAll('.schedule-item').forEach(item => {
+    item.classList.remove('drag-over');
+  });
+  draggedItem = null;
+}
+
+function handleDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  if (!draggedItem) return;
+  
+  const target = e.target.closest('.schedule-item');
+  if (!target || target === draggedItem) return;
+  
+  const parent = target.parentNode;
+  const allItems = Array.from(parent.querySelectorAll('.schedule-item'));
+  const draggedIdx = allItems.indexOf(draggedItem);
+  const targetIdx = allItems.indexOf(target);
+  
+  if (draggedIdx < targetIdx) {
+    parent.insertBefore(draggedItem, target.nextSibling);
+  } else {
+    parent.insertBefore(draggedItem, target);
+  }
+  
+  // Обновляем позиции в dataset
+  updatePositions(parent);
+  
+  // Сохраняем новое состояние
+  const dayNum = parseInt(parent.dataset.day);
+  const newSubjects = Array.from(parent.querySelectorAll('.schedule-item')).map(item => item.dataset.subject);
+  editState[dayNum + '_order'] = newSubjects;
+}
+
+function updatePositions(parent) {
+  const items = parent.querySelectorAll('.schedule-item');
+  items.forEach((item, idx) => {
+    item.dataset.position = idx;
+  });
+}
+  async function toggleCancel(subject, position, dayNum, itemEl) {
+  const key = dayNum + '_' + position;
+  
+  if (editState[key] === 'cancelled') {
+    // Восстанавливаем урок
+    editState[key] = null;
+    itemEl.classList.remove('cancelled');
+    itemEl.querySelector('.cancel-btn').textContent = '×';
+    toast('Урок восстановлен', 'success');
+  } else {
+    // Отменяем урок
+    const ok = await askConfirm(
+      `Отменить "${subject}" на ${DAYS[dayNum - 1]}?\n` +
+      `Если есть ДЗ, оно перенесётся на следующий урок этого предмета.`
+    );
+    if (!ok) return;
+    
+    editState[key] = 'cancelled';
+    itemEl.classList.add('cancelled');
+    itemEl.querySelector('.cancel-btn').textContent = '↺';
+    
+    // Ищем следующий урок этого предмета
+    const nextLesson = findNextLesson(subject, dayNum, position);
+    
+    if (nextLesson) {
+      const date = ymd(addDays(S.monday, dayNum - 1));
+      const oldKey = slotKey(date, subject, position);
+      const oldRow = S.rows[oldKey];
+      
+      if (oldRow && (oldRow.content || oldRow.media_url)) {
+        const nextDate = ymd(addDays(S.monday, nextLesson.day - 1));
+        const payload = {
+          class_name: S.cls,
+          date: nextDate,
+          subject: subject,
+          lesson_index: nextLesson.position,
+          content: oldRow.content || '',
+          media_url: oldRow.media_url || null,
+          media_hash: oldRow.media_hash || null
+        };
+        
+        const res = await db.from('homework')
+          .upsert(payload, { onConflict: 'class_name,date,subject,lesson_index' });
+        
+        if (!res.error) {
+          // Удаляем старое ДЗ
+          await db.from('homework').delete()
+            .eq('class_name', S.cls).eq('date', date)
+            .eq('subject', subject).eq('lesson_index', position);
+          
+          toast(`ДЗ перенесено на ${DAYS[nextLesson.day - 1]} (${dmy(addDays(S.monday, nextLesson.day - 1))})`, 'success');
+        }
+      } else {
+        toast('Урок отменён', 'success');
+      }
+    } else {
+      toast('Урок отменён (ДЗ не найдено для переноса)', 'success');
+    }
+  }
+}
+
+function findNextLesson(subject, fromDay, fromPosition) {
+  // Ищем в этой неделе
+  for (let d = fromDay; d <= 5; d++) {
+    const subjects = SCHEDULE[S.cls][d] || [];
+    const startPos = (d === fromDay) ? fromPosition + 1 : 0;
+    for (let p = startPos; p < subjects.length; p++) {
+      if (subjects[p] === subject) {
+        const key = d + '_' + p;
+        if (editState[key] !== 'cancelled') {
+          return { day: d, position: p };
+        }
+      }
+    }
+  }
+  
+  // Ищем в следующей неделе
+  for (let d = 1; d <= 5; d++) {
+    const subjects = SCHEDULE[S.cls][d] || [];
+    for (let p = 0; p < subjects.length; p++) {
+      if (subjects[p] === subject) {
+        return { day: d, position: p, nextWeek: true };
+      }
+    }
+  }
+  
+  return null;
+      }
+  $('scheduleEditSave').addEventListener('click', async function () {
+  const btn = this;
+  btn.disabled = true;
+  btn.textContent = 'Сохраняю...';
+  
+  try {
+    // Сохраняем отменённые уроки
+    for (const key in editState) {
+      if (editState[key] === 'cancelled') {
+        const [dayNum, position] = key.split('_').map(Number);
+        const subject = SCHEDULE[S.cls][dayNum][position];
+        
+        // Проверяем, нет ли уже такого исключения
+        const existing = await db.from('schedule_exceptions')
+          .select('id')
+          .eq('class_name', S.cls)
+          .eq('week_start', currentEditWeek)
+          .eq('day_of_week', dayNum)
+          .eq('original_subject', subject)
+          .eq('original_position', position)
+          .maybeSingle();
+        
+        if (!existing.data) {
+          const res = await db.from('schedule_exceptions').insert({
+            class_name: S.cls,
+            week_start: currentEditWeek,
+            day_of_week: dayNum,
+            original_subject: subject,
+            original_position: position,
+            action: 'cancel',
+            created_by: S.user.id
+          });
+          
+          if (res.error) throw res.error;
+          
+          // Записываем в журнал
+          await db.from('schedule_changes_log').insert({
+            class_name: S.cls,
+            action_type: 'cancel',
+            subject: subject,
+            week_start: currentEditWeek,
+            day_of_week: dayNum,
+            old_position: position,
+            affected_homework: true,
+            changed_by: S.user.id
+          });
+        }
+      }
+    }
+    
+    closeModal('scheduleEditModal');
+    await loadWeek();
+    toast('Расписание обновлено', 'success');
+  } catch (e) {
+    toast(humanError(e), 'danger');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Сохранить';
+  }
+});
+  /* ================= ЖУРНАЛ ИЗМЕНЕНИЙ ================= */
+$('changesLogBtn').addEventListener('click', async function () {
+  openModal('changesLogModal');
+  await loadChangesLog();
+});
+
+async function loadChangesLog() {
+  const container = $('changesLogList');
+  container.innerHTML = '<div class="text-center">Загрузка...</div>';
+  
+  const res = await db.from('schedule_changes_log')
+    .select('*')
+    .eq('class_name', S.cls)
+    .order('changed_at', { ascending: false })
+    .limit(50);
+  
+  if (res.error) {
+    container.innerHTML = '<div class="err">Ошибка загрузки: ' + esc(res.error.message) + '</div>';
+    return;
+  }
+  
+  if (!res.data || res.data.length === 0) {
+    container.innerHTML = '<div class="empty">История изменений пуста</div>';
+    return;
+  }
+  
+  container.innerHTML = '';
+  
+  for (const entry of res.data) {
+    const div = document.createElement('div');
+    div.className = 'change-entry';
+    
+    const actionLabels = {
+      'cancel': 'Отмена урока',
+      'move': 'Перенос',
+      'swap': 'Замена',
+      'restore': 'Восстановление'
+    };
+    
+    const authorName = await getUserName(entry.changed_by);
+    const time = stamp(entry.changed_at);
+    const weekLabel = 'Неделя с ' + dmy(parseYmd(entry.week_start));
+    
+    div.innerHTML = `
+      <div class="change-header">
+        <span class="change-author">${esc(authorName)}</span>
+        <span class="change-time">${time}</span>
+      </div>
+      <div class="change-desc">
+        <span class="change-action ${entry.action_type}">${actionLabels[entry.action_type] || entry.action_type}</span>
+        ${esc(entry.subject)} на ${DAYS[entry.day_of_week - 1]}<br>
+        <span style="color:var(--dim);font-size:11px">${weekLabel}</span>
+        ${entry.affected_homework ? ' · ДЗ перенесено' : ''}
+      </div>
+    `;
+    
+    container.appendChild(div);
+  }
+}
+
+async function getUserName(userId) {
+  if (!userId) return 'Неизвестно';
+  const res = await db.from('profiles')
+    .select('display_name,email')
+    .eq('id', userId)
+    .maybeSingle();
+  if (res.data) return res.data.display_name || res.data.email.split('@')[0];
+  return 'Неизвестно';
+          }
 })();
