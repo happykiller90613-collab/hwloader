@@ -280,7 +280,7 @@ async function loadWeek() {
     });
   } catch (e) { S.scheduleExceptions = {}; }
   S.loading = false; render();
-}
+  }
 function render() {
   const box = $('schedule');
   if (!box) return;
@@ -367,7 +367,7 @@ function render() {
     if (b) { const lab = b.closest('.row').querySelector('.file-label'); if (lab) lab.firstChild.nodeValue = pendingFiles[k].name.slice(0, 18); }
   });
   setText('stats', S.cls + ' · ' + shownDays + ' дн. · заполнено ' + filled + '/' + total + ' · отмечено ' + done + (editable ? ' · режим редактирования' : ' · чтение'));
-                                             }
+        }
 async function removeStorage(url) {
   const p = pathFromUrl(url);
   if (!p) return;
@@ -460,7 +460,7 @@ async function copyDay(i) {
     try { document.execCommand('copy'); toast('День скопирован', 'success'); } catch (e2) { toast('Не удалось скопировать', 'danger'); }
     t.remove();
   }
-    }
+      }
 let draftTimer = null;
 on('schedule', 'click', function (e) {
   const el = e.target.closest('[data-act]');
