@@ -246,3 +246,7 @@ body{background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden;
 .change-action.restore {
   background: rgba(34,211,238,0.2); color: var(--cyan);
   }
+.drag-handle { touch-action: none; cursor: grab; padding: 0 4px; }
+.schedule-items-list { min-height: 12px; }
+.schedule-item.dragging { opacity: .6; }
+.change-entry .change-details { color: var(--mut); font-size: 12px; margin-top: 4px; white-space: pre-wrap; }
