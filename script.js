@@ -436,6 +436,7 @@ async function saveRow(key, rowEl) {
     if (mediaUrl && prev && prev.media_url && prev.media_url !== mediaUrl) await removeStorage(prev.media_url);
     btn.textContent = 'Готово'; btn.classList.add('ok');
     toast('Сохранено', 'success');
+    await logChange('hw_save', p.subject, 1, p.idx, null, false, content.slice(0, 120), p.date);
     setTimeout(render, 450);
   } catch (e) {
     if (uploadedPath) await removeStorage(PUBLIC_PREFIX + uploadedPath);
