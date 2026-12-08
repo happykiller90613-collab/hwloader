@@ -90,31 +90,50 @@ function draftKey(k) { return 'hw_draft|' + S.cls + '|' + k; }
 function doneKey(k) { return 'hw_done|' + S.cls + '|' + k; }
 function canEdit() { return !!S.user && (S.user.role === 'admin' || (S.user.role === 'editor' && S.user.class_name === S.cls)); }
 function isAdmin() { return !!(S.user && S.user.role === 'admin'); }
-function daySlots(dayNum) {
+function baseList(dayNum) {
   const list = (SCHEDULE[S.cls] && SCHEDULE[S.cls][dayNum]) || [];
-  const exc = S.scheduleExceptions[dayNum] || [];
-  const seen = {};
-  const slots = [];
-  list.forEach(function (subject, pos) {
-    const cancelled = exc.some(function (e) {
-      return e.action === 'cancel' && e.original_subject === subject && e.original_position === pos;
-    });
-    if (cancelled) return;
-    const isGroup = GROUP_SUBJECTS.indexOf(subject) >= 0;
-    const seenIdx = seen[subject] || 0;
-    seen[subject] = seenIdx + 1;
+  return list.map(function (subject, pos) { return { subject: subject, pos: pos }; });
+}
+function excFor(dayNum) { return S.scheduleExceptions[dayNum] || []; }
+function isCancelledDB(dayNum, it) {
+  return excFor(dayNum).some(function (e) {
+    return e.action === 'cancel' && e.original_position === it.pos && e.original_subject === it.subject;
+  });
+}
+function orderedList(dayNum) {
+  const items = baseList(dayNum).filter(function (it) { return !isCancelledDB(dayNum, it); });
+  const moves = {};
+  excFor(dayNum).forEach(function (e) {
+    if (e.action === 'move') moves[e.original_subject + '|' + e.original_position] = e.new_position;
+  });
+  if (!Object.keys(moves).length) return items;
+  return items.slice().sort(function (a, b) {
+    const ka = moves[a.subject + '|' + a.pos], kb = moves[b.subject + '|' + b.pos];
+    const va = ka == null ? a.pos : ka, vb = kb == null ? b.pos : kb;
+    return (va - vb) || (a.pos - b.pos);
+  });
+}
+function buildSlots(items, cancelled) {
+  const seen = {}; const out = [];
+  items.forEach(function (it) {
+    if (cancelled(it)) return;
+    const isGroup = GROUP_SUBJECTS.indexOf(it.subject) >= 0;
+    const k = seen[it.subject] || 0; seen[it.subject] = k + 1;
     if (isGroup) {
-      if (seenIdx === 0) {
-        slots.push({ subject: subject, idx: 0, total: 2 });
-        slots.push({ subject: subject, idx: 1, total: 2 });
+      if (k === 0) {
+        out.push({ subject: it.subject, pos: it.pos, idx: 0, total: 2 });
+        out.push({ subject: it.subject, pos: it.pos, idx: 1, total: 2 });
       }
     } else {
       let total = 0;
-      list.forEach(function (x) { if (x === subject) total++; });
-      slots.push({ subject: subject, idx: seenIdx, total: total });
+      items.forEach(function (x) { if (x.subject === it.subject && !cancelled(x)) total++; });
+      out.push({ subject: it.subject, pos: it.pos, idx: k, total: total });
     }
   });
-  return slots;
+  return out;
+}
+function daySlots(dayNum) {
+  return buildSlots(orderedList(dayNum), function () { return false; });
 }
 
 function filterSlotsByGroup(slots) {
