@@ -833,16 +833,33 @@ async function moveHomework(subject, day, pos, idx, target) {
 
 async function logChange(type, subject, day, pos, newPos, affected, details, hwDate) {
   if (!S.user) return;
-  try {
-    await db.from('schedule_changes_log').insert({
-      class_name: S.cls, action_type: type, subject: subject,
-      week_start: hwDate ? ymd(mondayOf(parseYmd(hwDate))) : (ED.week || ymd(S.monday)),
-      day_of_week: hwDate ? ((parseYmd(hwDate).getDay() + 6) % 7) + 1 : day,
-      old_position: pos, new_position: newPos, affected_homework: !!affected,
-      details: details || null, hw_date: hwDate || null, changed_by: S.user.id
-    });
-  } catch (e) {}
-                                                  }
+  const base = {
+    class_name: S.cls,
+    action_type: type,
+    subject: String(subject || '').slice(0, 120),
+    week_start: hwDate ? ymd(mondayOf(parseYmd(hwDate))) : ymd(S.monday),
+    day_of_week: hwDate ? ((parseYmd(hwDate).getDay() + 6) % 7) + 1 : (day || 1),
+    old_position: pos == null ? null : pos,
+    new_position: newPos == null ? null : newPos,
+    affected_homework: !!affected,
+    changed_by: S.user.id
+  };
+  const full = Object.assign({}, base, {
+    details: details ? String(details).slice(0, 300) : null,
+    hw_date: hwDate || null
+  });
+  let res = await db.from('schedule_changes_log').insert(full);
+  if (res.error) res = await db.from('schedule_changes_log').insert(base);
+  if (res.error) {
+    console.warn('journal', res.error);
+    toast('Журнал: ' + (res.error.message || 'запись не сохранена'), 'warn');
+  }
+}
+
+async function logHw(type, subject, dateStr, idx, details) {
+  const d = ((parseYmd(dateStr).getDay() + 6) % 7) + 1;
+  await logChange(type, subject, d, idx, null, false, details, dateStr);
+}
   on('scheduleEditSave', 'click', async function () {
   const btn = this;
   btn.disabled = true; btn.textContent = 'Сохраняю…';
