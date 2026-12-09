@@ -641,6 +641,7 @@ window.addEventListener('focus', function () {
     if (event === 'TOKEN_REFRESHED') return;
     refreshUser(session).then(render);
   });
+  })();
   /* ================= РЕДАКТОР РАСПИСАНИЯ ================= */
 const ED = { week: null, days: {}, cancelled: {}, restored: {}, dirty: false };
 function edKey(day, pos) { return day + '|' + pos; }
