@@ -298,6 +298,7 @@ async function loadWeek() {
       S.scheduleExceptions[r.day_of_week].push(r);
     });
   } catch (e) { S.scheduleExceptions = {}; }
+  try { await loadAttachments(); } catch (e) { S.att = {}; }
   S.loading = false; render();
   }
 function render() {
