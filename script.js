@@ -1085,6 +1085,8 @@ async function deleteAttachment(key, id, legacy) {
   await removeStorage(a.url);
   S.att[key] = attOf(key).filter(function (x) { return x.id !== id; });
   render(); toast('Файл удалён', 'success');
+  const pp = keyParts(key);
+  await logHw('hw_file_delete', pp.subject, pp.date, pp.idx, attName(a));
 }
 
 on('schedule', 'click', function (e) {
