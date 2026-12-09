@@ -56,7 +56,7 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
 const S = {
   cls: '9Д', monday: null, rows: {}, user: null, q: '', onlyTodo: false,
   loading: false, fetchedAt: 0, englishGroup: null, informaticsGroup: null,
-  theme: 'dark', scheduleExceptions: {}
+  theme: 'dark', scheduleExceptions: {}, att: {}
 };
 const pendingFiles = {};
 
