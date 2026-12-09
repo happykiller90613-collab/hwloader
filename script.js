@@ -477,9 +477,6 @@ on('schedule', 'change', async function (e) {
   e.target.value = '';
   if (files.length) await uploadAttachments(sb.dataset.key, files);
 });
-  pendingFiles[key] = f;
-  e.target.closest('.file-label').firstChild.nodeValue = f.name.slice(0, 18);
-});
 on('schedule', 'keydown', function (e) {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.matches('textarea')) {
     const row = e.target.closest('.row');
