@@ -309,34 +309,28 @@ function render() {
   const tomorrowStr = ymd(addDays(new Date(), 1));
   setText('weekRange', dmy(S.monday) + ' — ' + dmy(addDays(S.monday, 4)) + '.' + addDays(S.monday, 4).getFullYear());
   if (S.loading) { box.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>'; return; }
-
-  let html = '', shownDays = 0, total = 0, done = 0, filled = 0;
+  let html = '', shownDays = 0, totalAssigned = 0, totalDone = 0;
   for (let i = 0; i < 5; i++) {
     const date = addDays(S.monday, i), ds = ymd(date);
-    const all = daySlots(i + 1);
-    let slots = filterSlotsByGroup(all);
+    const visible = filterSlotsByGroup(daySlots(i + 1));
+    const assigned = visible.filter(function (s) { return hasHw(slotKey(ds, s.subject, s.idx)); });
+    let dayDone = 0;
+    assigned.forEach(function (s) { if (localStorage.getItem(doneKey(slotKey(ds, s.subject, s.idx))) === '1') dayDone++; });
+    totalAssigned += assigned.length; totalDone += dayDone;
+    let slots = visible;
     const dayMatch = q && (DAYS[i].toLowerCase().indexOf(q) >= 0 || ds.indexOf(q) >= 0 || dmy(date).indexOf(q) >= 0);
     if (q && !dayMatch) slots = slots.filter(function (s) { return s.subject.toLowerCase().indexOf(q) >= 0; });
-    let dayDone = 0;
-    all.forEach(function (s) {
-      total++;
-      const k = slotKey(ds, s.subject, s.idx);
-      if (localStorage.getItem(doneKey(k)) === '1') { dayDone++; done++; }
-      const r = S.rows[k];
-      if (r && ((r.content && r.content.trim()) || r.media_url)) filled++;
-    });
-    if (S.onlyTodo) slots = slots.filter(function (s) { return localStorage.getItem(doneKey(slotKey(ds, s.subject, s.idx))) !== '1'; });
-    if (q && slots.length === 0 && !dayMatch) continue;
+    if (S.onlyTodo) slots = slots.filter(function (s) { const k = slotKey(ds, s.subject, s.idx); return hasHw(k) && localStorage.getItem(doneKey(k)) !== '1'; });
+    if (q && !slots.length && !dayMatch) continue;
     shownDays++;
     const isToday = ds === todayStr;
     let head = '<div class="day-head"><span class="day-name">' + DAYS[i] + '</span><span class="day-date">' + dmy(date) + '</span>';
     if (isToday) head += '<span class="badge today">сегодня</span>';
     else if (ds === tomorrowStr) head += '<span class="badge soon">завтра</span>';
-    head += '<span class="spacer"></span>';
-    if (all.length) head += '<span class="badge">' + dayDone + '/' + all.length + '</span>';
+    head += '<span class="spacer"></span><span class="badge">' + (assigned.length ? dayDone + '/' + assigned.length : '—') + '</span>';
     head += '<button class="btn btn-ghost btn-sm" data-act="copyday" data-day="' + i + '" type="button">Копировать</button></div>';
     let body = '';
-    if (!all.length) body = '<p class="empty">Расписание не заполнено.</p>';
+    if (!visible.length) body = '<p class="empty">Уроков нет.</p>';
     else if (!slots.length) body = '<p class="empty">Всё выполнено или ничего не найдено.</p>';
     else {
       body = '<ul class="rows">';
@@ -344,48 +338,45 @@ function render() {
         const k = slotKey(ds, s.subject, s.idx);
         const r = S.rows[k] || null;
         const content = r && r.content != null ? String(r.content) : '';
-        const url = safeUrl(r && r.media_url);
-        const badge = s.total > 1 ? '<span class="badge lesson">' + (s.idx + 1) + (GROUP_SUBJECTS.indexOf(s.subject) >= 0 ? '-я группа' : '-й урок') + '</span>' : ''; body += '<li class="row"><div class="row-head"><span class="subj">' + esc(s.subject) + '</span>' + badge;
+        const files = allAtt(k);
+        const badge = s.total > 1 ? '<span class="badge lesson">' + (s.idx + 1) + (GROUP_SUBJECTS.indexOf(s.subject) >= 0 ? '-я группа' : '-й урок') + '</span>' : '';
+        body += '<li class="row"><div class="row-head"><span class="subj">' + esc(s.subject) + '</span>' + badge;
+        if (files.length) body += '<span class="badge">' + files.length + ' файл.</span>';
         if (editable) {
           const draft = localStorage.getItem(draftKey(k));
           const val = draft != null ? draft : content;
           if (draft != null && draft !== content) body += '<span class="badge draft">черновик</span>';
-          body += '</div>';
-          body += '<textarea class="ta" rows="2" maxlength="' + MAX_TEXT + '" placeholder="ДЗ…" data-key="' + esc(k) + '">' + esc(val) + '</textarea>';
-          body += '<div class="row-actions">' +
-            '<span class="btn btn-ghost btn-sm file-label">Файл<input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,.txt"></span>' +
-            '<button class="btn btn-primary btn-sm" data-act="save" data-key="' + esc(k) + '" type="button">Сохранить</button>' +
+          body += '</div><textarea class="ta" rows="2" maxlength="' + MAX_TEXT + '" placeholder="ДЗ…" data-key="' + esc(k) + '">' + esc(val) + '</textarea>';
+          body += '<div class="row-actions"><span class="btn btn-ghost btn-sm file-label">Файлы<input type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.txt"></span>' +
+            '<button class="btn btn-primary btn-sm" data-act="save" data-key="' + esc(k) + '" type="button">Сохранить текст</button>' +
             '<button class="btn btn-ghost btn-sm" data-act="revert" data-key="' + esc(k) + '" type="button">Из базы</button></div>';
-          if (url) body += '<div class="file-chip"><a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Прикреплённый файл</a>' +
-            '<button class="del-btn" data-act="delfile" data-key="' + esc(k) + '" type="button" title="Удалить файл">×</button></div>';
+          files.forEach(function (a) {
+            body += '<div class="file-chip"><a href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">' + esc(attName(a)) + '</a>' +
+              '<button class="del-btn" data-act="delatt" data-key="' + esc(k) + '" data-att="' + esc(a.id || '') + '" data-legacy="' + (a.legacy ? '1' : '0') + '" type="button">×</button></div>';
+          });
         } else {
           body += '</div>';
           const isDone = localStorage.getItem(doneKey(k)) === '1';
-          if (content.trim()) body += '<button class="hw-text' + (isDone ? ' done' : '') + '" data-act="done" data-key="' + esc(k) + '" type="button">' + esc(content) + '</button>';
-          else if (!url) body += '<span class="empty">' + (r && content === '' ? 'Ничего не задано' : 'Пока неизвестно') + '</span>';
-          if (url) {
-            if (/\.(jpg|jpeg|png|webp)$/i.test(url)) body += '<img class="thumb" src="' + esc(url) + '" alt="ДЗ" loading="lazy"><a class="file-btn" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Открыть картинку</a>';
-            else body += '<a class="file-btn" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Скачать файл</a>';
-          }
+          if (content.trim()) body += hasHw(k) ? '<button class="hw-text' + (isDone ? ' done' : '') + '" data-act="done" data-key="' + esc(k) + '" type="button">' + esc(content) + '</button>' : '<span class="hw-text">' + esc(content) + '</span>';
+          else if (!files.length) body += '<span class="empty">' + (r && content === '' ? 'Ничего не задано' : 'Пока неизвестно') + '</span>';
+          files.forEach(function (a) {
+            if (isImg(a.url)) body += '<img class="thumb" src="' + esc(a.url) + '" alt="ДЗ" loading="lazy"><a class="file-btn" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">Открыть ' + esc(attName(a)) + '</a>';
+            else body += '<a class="file-btn" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">Скачать ' + esc(attName(a)) + '</a>';
+          });
           if (r && r.author_name) body += '<div class="meta">Добавил(а): ' + esc(r.author_name) + (r.updated_at ? ' · ' + stamp(r.updated_at) : '') + '</div>';
         }
         body += '</li>';
       });
       body += '</ul>';
     }
-    const pct = all.length ? Math.round(dayDone / all.length * 100) : 0;
-    html += '<section class="day' + (isToday ? ' today' : '') + '">' + head +
-      (all.length && !editable ? '<div class="progress"><i style="width:' + pct + '%"></i></div>' : '') + body + '</section>';
+    const pct = assigned.length ? Math.round(dayDone / assigned.length * 100) : 0;
+    html += '<section class="day' + (isToday ? ' today' : '') + '">' + head + (assigned.length && !editable ? '<div class="progress"><i style="width:' + pct + '%"></i></div>' : '') + body + '</section>';
   }
-  box.innerHTML = html || '<p class="empty">Ничего не найдено по запросу «' + esc(S.q) + '».</p>';
+  box.innerHTML = html || '<p class="empty">Ничего не найдено.</p>';
   Array.prototype.forEach.call(box.querySelectorAll('.day'), function (el, n) { el.style.setProperty('--d', (n * 60) + 'ms'); });
   Array.prototype.forEach.call(box.querySelectorAll('.ta'), autogrow);
-  Object.keys(pendingFiles).forEach(function (k) {
-    const b = box.querySelector('[data-act="save"][data-key="' + k + '"]');
-    if (b) { const lab = b.closest('.row').querySelector('.file-label'); if (lab) lab.firstChild.nodeValue = pendingFiles[k].name.slice(0, 18); }
-  });
-  setText('stats', S.cls + ' · ' + shownDays + ' дн. · заполнено ' + filled + '/' + total + ' · отмечено ' + done + (editable ? ' · режим редактирования' : ' · чтение'));
-        }
+  setText('stats', S.cls + ' · ' + shownDays + ' дн. · задано ' + totalAssigned + ' · отмечено ' + totalDone + '/' + totalAssigned + (editable ? ' · редактирование' : ' · чтение'));
+}
 async function removeStorage(url) {
   const p = pathFromUrl(url);
   if (!p) return;
