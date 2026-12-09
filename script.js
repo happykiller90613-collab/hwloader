@@ -468,18 +468,15 @@ on('schedule', 'input', function (e) {
   clearTimeout(draftTimer);
   draftTimer = setTimeout(function () { localStorage.setItem(draftKey(t.dataset.key), t.value); }, 300);
 });
-on('schedule', 'change', function (e) {
+on('schedule', 'change', async function (e) {
   if (!e.target.matches('input[type=file]')) return;
-  const f = e.target.files[0];
-  const sb = e.target.closest('.row').querySelector('[data-act="save"]');
+  const row = e.target.closest('.row');
+  const sb = row && row.querySelector('[data-act="save"]');
   if (!sb) return;
-  const key = sb.dataset.key;
-  if (!f) { delete pendingFiles[key]; return; }
-  const ext = String(f.name.split('.').pop() || '').toLowerCase();
-  if (!EXT_MIME[ext] || f.size > MAX_FILE) {
-    toast(!EXT_MIME[ext] ? 'Только jpg, png, webp, pdf, txt' : 'Файл больше 10 МБ', 'danger');
-    e.target.value = ''; delete pendingFiles[key]; return;
-  }
+  const files = Array.prototype.slice.call(e.target.files || []);
+  e.target.value = '';
+  if (files.length) await uploadAttachments(sb.dataset.key, files);
+});
   pendingFiles[key] = f;
   e.target.closest('.file-label').firstChild.nodeValue = f.name.slice(0, 18);
 });
