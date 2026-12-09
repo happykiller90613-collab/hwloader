@@ -250,3 +250,28 @@ body{background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden;
 .schedule-items-list { min-height: 12px; }
 .schedule-item.dragging { opacity: .6; }
 .change-entry .change-details { color: var(--mut); font-size: 12px; margin-top: 4px; white-space: pre-wrap; }
+#schedule, .ta { overflow-anchor: none; }
+
+.changes-log-list, .modal-large, .schedule-edit-days {
+  scrollbar-width: thin;
+  scrollbar-color: var(--green) var(--surf2);
+}
+.changes-log-list::-webkit-scrollbar,
+.modal-large::-webkit-scrollbar,
+.schedule-edit-days::-webkit-scrollbar { width: 10px; }
+.changes-log-list::-webkit-scrollbar-track,
+.modal-large::-webkit-scrollbar-track,
+.schedule-edit-days::-webkit-scrollbar-track {
+  background: var(--surf2); border-radius: 8px;
+}
+.changes-log-list::-webkit-scrollbar-thumb,
+.modal-large::-webkit-scrollbar-thumb,
+.schedule-edit-days::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--green), var(--cyan));
+  border-radius: 8px; border: 2px solid var(--surf2);
+}
+.changes-log-list::-webkit-scrollbar-thumb:hover,
+.modal-large::-webkit-scrollbar-thumb:hover,
+.schedule-edit-days::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, var(--cyan), var(--green));
+}
