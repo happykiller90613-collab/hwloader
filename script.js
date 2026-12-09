@@ -384,55 +384,28 @@ async function removeStorage(url) {
 }
 
 async function saveRow(key, rowEl) {
-  if (!canEdit()) { toast('Нет прав на редактирование', 'danger'); return; }
+  if (!canEdit()) { toast('Нет прав', 'danger'); return; }
   const p = keyParts(key);
   const ta = rowEl.querySelector('textarea');
-  const fi = rowEl.querySelector('input[type=file]');
   const btn = rowEl.querySelector('[data-act="save"]');
   const content = ta.value.replace(/\s+$/, '');
-  if (content.length > MAX_TEXT) { toast('Текст длиннее ' + MAX_TEXT + ' символов', 'danger'); return; }
+  if (content.length > MAX_TEXT) { toast('Текст длиннее ' + MAX_TEXT, 'danger'); return; }
   const prev = S.rows[key];
   btn.disabled = true; btn.textContent = '…';
-  let mediaUrl = null, mediaHash = null, uploadedPath = null;
   try {
-    const f = pendingFiles[key] || (fi && fi.files && fi.files[0]) || null;
-    if (f) {
-      const ext = String(f.name.split('.').pop() || '').toLowerCase();
-      if (!EXT_MIME[ext]) throw new Error('Разрешены только jpg, png, webp, pdf, txt');
-      if (f.size > MAX_FILE) throw new Error('Файл больше 10 МБ');
-      btn.textContent = 'Проверка…';
-      mediaHash = await sha256(f);
-      if (mediaHash) {
-        const dup = await db.from('homework').select('date,subject,lesson_index')
-          .eq('class_name', S.cls).eq('media_hash', mediaHash).limit(5);
-        if (!dup.error && (dup.data || []).some(function (r) { return slotKey(r.date, r.subject, r.lesson_index) !== key; })) {
-          throw new Error('Этот файл уже прикреплён в другом дне или предмете этого класса');
-        }
-      }
-      btn.textContent = 'Загрузка…';
-      uploadedPath = CLASS_CODE[S.cls] + '/' + p.date + '_' + p.idx + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + ext;
-      const up = await db.storage.from(BUCKET).upload(uploadedPath, f, { contentType: EXT_MIME[ext], cacheControl: '3600', upsert: false });
-      if (up.error) throw up.error;
-      mediaUrl = PUBLIC_PREFIX + uploadedPath.split('/').map(encodeURIComponent).join('/');
-    }
     const payload = { class_name: S.cls, date: p.date, subject: p.subject, lesson_index: p.idx, content: content };
-    if (mediaUrl) { payload.media_url = mediaUrl; payload.media_hash = mediaHash; }
-    const res = await db.from('homework')
-      .upsert(payload, { onConflict: 'class_name,date,subject,lesson_index' })
+    if (prev && prev.media_url) { payload.media_url = prev.media_url; payload.media_hash = prev.media_hash; }
+    const res = await db.from('homework').upsert(payload, { onConflict: 'class_name,date,subject,lesson_index' })
       .select('date,subject,lesson_index,content,media_url,media_hash,author_name,updated_at').single();
     if (res.error) throw res.error;
     S.rows[key] = res.data;
     localStorage.removeItem(draftKey(key));
-    delete pendingFiles[key];
-    if (mediaUrl && prev && prev.media_url && prev.media_url !== mediaUrl) await removeStorage(prev.media_url);
-    btn.textContent = 'Готово'; btn.classList.add('ok');
-    toast('Сохранено', 'success');
-    await logChange('hw_save', p.subject, 1, p.idx, null, false, content.slice(0, 120), p.date);
+    btn.textContent = 'Готово';
+    toast('Текст сохранён', 'success');
     setTimeout(render, 450);
   } catch (e) {
-    if (uploadedPath) await removeStorage(PUBLIC_PREFIX + uploadedPath);
     toast(humanError(e), 'danger');
-    btn.disabled = false; btn.textContent = 'Сохранить';
+    btn.disabled = false; btn.textContent = 'Сохранить текст';
   }
 }
 
