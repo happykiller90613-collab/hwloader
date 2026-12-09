@@ -403,6 +403,7 @@ async function saveRow(key, rowEl) {
     localStorage.removeItem(draftKey(key));
     btn.textContent = 'Готово';
     toast('Текст сохранён', 'success');
+    await logHw('hw_save', p.subject, p.date, p.idx, content.slice(0, 120) || '(пусто)');
     setTimeout(render, 450);
   } catch (e) {
     toast(humanError(e), 'danger');
