@@ -918,30 +918,78 @@ async function nameOf(id) {
   return nameCache[id];
 }
 
+const journalNames = {};
+async function journalName(id) {
+  if (!id) return 'Участник';
+  if (journalNames[id]) return journalNames[id];
+  let name = null;
+  try {
+    const r = await db.rpc('get_user_name', { user_id: id });
+    if (!r.error && r.data) name = r.data;
+  } catch (e) {}
+  if (!name && S.user && S.user.id === id) name = S.user.display_name;
+  journalNames[id] = name || 'Участник';
+  return journalNames[id];
+}
+
 on('changesLogBtn', 'click', async function () {
   openModal('changesLogModal');
   const box = $('changesLogList');
   if (!box) return;
   box.innerHTML = '<p class="empty">Загрузка…</p>';
-  const res = await db.from('schedule_changes_log').select('*')
-    .eq('class_name', S.cls).order('changed_at', { ascending: false }).limit(60);
-  if (res.error) { box.innerHTML = '<p class="empty">Журнал недоступен</p>'; return; }
-  if (!res.data || !res.data.length) { box.innerHTML = '<p class="empty">Пока пусто</p>'; return; }
-  const labels = { cancel: 'Отмена', restore: 'Возврат', move: 'Порядок', swap: 'Замена', hw_save: 'ДЗ', hw_file_delete: 'Файл удалён' };
-  let html = '';
-  for (let i = 0; i < res.data.length; i++) {
-    const e = res.data[i];
-    const who = await nameOf(e.changed_by);
-    const when = stamp(e.changed_at);
-    const dayName = DAYS[Math.min(Math.max(e.day_of_week, 1), 5) - 1];
-    const dateLabel = e.hw_date ? dmyFull(parseYmd(e.hw_date)) : dayName + ', неделя с ' + dmy(parseYmd(e.week_start));
-    html += '<div class="change-entry"><div class="change-header">' +
-      '<span class="change-author">' + esc(who) + '</span><span class="change-time">' + esc(when) + '</span></div>' +
-      '<div class="change-desc"><span class="change-action ' + esc(e.action_type) + '">' + (labels[e.action_type] || e.action_type) + '</span>' +
-      esc(e.subject) + ' · ' + esc(dateLabel) + (e.affected_homework ? ' · ДЗ перенесено' : '') + '</div>' +
-      (e.details ? '<div class="change-details">' + esc(e.details) + '</div>' : '') + '</div>';
+
+  const res = await db.from('schedule_changes_log')
+    .select('*')
+    .eq('class_name', S.cls)
+    .order('changed_at', { ascending: false })
+    .limit(80);
+
+  if (res.error) {
+    box.innerHTML = '<p class="empty">Журнал недоступен</p>' +
+      '<div class="change-details">' + esc(res.error.message || String(res.error)) + '</div>';
+    return;
   }
-  box.innerHTML = html;
+  const rows = res.data || [];
+  if (!rows.length) {
+    box.innerHTML = '<p class="empty">Пока пусто. Записи появятся после изменения расписания или ДЗ.</p>';
+    return;
+  }
+
+  const labels = {
+    cancel: 'Отмена урока', restore: 'Возврат урока', move: 'Порядок уроков',
+    swap: 'Замена', hw_save: 'ДЗ обновлено', hw_file_delete: 'Файл удалён'
+  };
+  const out = [];
+  for (let i = 0; i < rows.length; i++) {
+    const e = rows[i];
+    const who = await journalName(e.changed_by);
+    const when = stamp(e.changed_at);
+    let target;
+    if (e.hw_date) {
+      const d = parseYmd(e.hw_date);
+      target = dmyFull(d) + ', ' + DAYS[(d.getDay() + 6) % 7];
+    } else if (e.day_of_week >= 1 && e.day_of_week <= 5) {
+      target = DAYS[e.day_of_week - 1] + (e.week_start ? ', неделя с ' + dmy(parseYmd(e.week_start)) : '');
+    } else {
+      target = e.week_start ? 'неделя с ' + dmy(parseYmd(e.week_start)) : '—';
+    }
+    const type = String(e.action_type || '');
+    out.push(
+      '<div class="change-entry">' +
+        '<div class="change-header">' +
+          '<span class="change-author">' + esc(who) + '</span>' +
+          '<span class="change-time">' + esc(when) + '</span>' +
+        '</div>' +
+        '<div class="change-desc">' +
+          '<span class="change-action ' + esc(type) + '">' + esc(labels[type] || type || 'Событие') + '</span>' +
+          esc(e.subject || '') + ' · ' + esc(target) +
+          (e.affected_homework ? ' · ДЗ перенесено' : '') +
+        '</div>' +
+        (e.details ? '<div class="change-details">' + esc(String(e.details).slice(0, 300)) + '</div>' : '') +
+      '</div>'
+    );
+  }
+  box.innerHTML = out.join('');
 });
   /* ================= ВЛОЖЕНИЯ ================= */
 function attOf(k) { return (S.att && S.att[k]) || []; }
