@@ -984,4 +984,84 @@ on('changesLogBtn', 'click', async function () {
   }
   box.innerHTML = html;
 });
+  /* ================= ВЛОЖЕНИЯ ================= */
+function attOf(k) { return (S.att && S.att[k]) || []; }
+function legacyAtt(k) {
+  const r = S.rows[k];
+  const u = safeUrl(r && r.media_url);
+  return u ? [{ id: null, url: u, file_name: 'файл', legacy: true }] : [];
+}
+function allAtt(k) { return legacyAtt(k).concat(attOf(k)); }
+function hasHw(k) {
+  const r = S.rows[k];
+  return !!((r && r.content && r.content.trim()) || allAtt(k).length);
+}
+function attName(a) {
+  if (a.file_name) return a.file_name;
+  const p = pathFromUrl(a.url) || '';
+  return p.split('/').pop() || 'файл';
+}
+function isImg(u) { return /\.(jpg|jpeg|png|webp)$/i.test(u || ''); }
+
+async function loadAttachments() {
+  S.att = {};
+  const res = await db.from('homework_attachments')
+    .select('id,date,subject,lesson_index,url,hash,file_name')
+    .eq('class_name', S.cls)
+    .gte('date', ymd(S.monday)).lte('date', ymd(addDays(S.monday, 4)))
+    .order('created_at', { ascending: true }).limit(1000);
+  if (res.error || !res.data) return;
+  res.data.forEach(function (a) {
+    const k = slotKey(a.date, a.subject, a.lesson_index);
+    if (!S.att[k]) S.att[k] = [];
+    S.att[k].push(a);
+  });
+}
+
+async function uploadAttachments(key, files) {
+  if (!canEdit()) { toast('Нет прав', 'danger'); return; }
+  const p = keyParts(key);
+  let ok = 0;
+  toast('Загружаю файлов: ' + files.length, 'warn');
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    const ext = String(f.name.split('.').pop() || '').toLowerCase();
+    if (!EXT_MIME[ext]) { toast('Пропущен ' + f.name + ': формат', 'warn'); continue; }
+    if (f.size > MAX_FILE) { toast('Пропущен ' + f.name + ': больше 10 МБ', 'warn'); continue; }
+    const hash = await sha256(f);
+    if (hash && attOf(key).some(function (a) { return a.hash === hash; })) { toast('Уже прикреплён: ' + f.name, 'warn'); continue; }
+    const path = CLASS_CODE[S.cls] + '/' + p.date + '_' + p.idx + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+    const up = await db.storage.from(BUCKET).upload(path, f, { contentType: EXT_MIME[ext], cacheControl: '3600', upsert: false });
+    if (up.error) { toast(humanError(up.error), 'danger'); continue; }
+    const url = PUBLIC_PREFIX + path.split('/').map(encodeURIComponent).join('/');
+    const ins = await db.from('homework_attachments').insert({
+      class_name: S.cls, date: p.date, subject: p.subject, lesson_index: p.idx,
+      url: url, hash: hash, file_name: f.name.slice(0, 120), created_by: S.user ? S.user.id : null
+    }).select('id,date,subject,lesson_index,url,hash,file_name').single();
+    if (ins.error) { await removeStorage(url); toast(humanError(ins.error), 'danger'); continue; }
+    if (!S.att[key]) S.att[key] = [];
+    S.att[key].push(ins.data);
+    ok++;
+  }
+  render();
+  if (ok) toast('Прикреплено: ' + ok, 'success');
+}
+
+async function deleteAttachment(key, id, legacy) {
+  if (legacy) { await deleteFile(key); return; }
+  if (!await askConfirm('Удалить этот файл? Текст ДЗ останется.')) return;
+  const a = attOf(key).filter(function (x) { return x.id === id; })[0];
+  if (!a) return;
+  const del = await db.from('homework_attachments').delete().eq('id', id);
+  if (del.error) { toast(humanError(del.error), 'danger'); return; }
+  await removeStorage(a.url);
+  S.att[key] = attOf(key).filter(function (x) { return x.id !== id; });
+  render(); toast('Файл удалён', 'success');
+}
+
+on('schedule', 'click', function (e) {
+  const el = e.target.closest('[data-act="delatt"]');
+  if (!el) return;
+  deleteAttachment(el.dataset.key, el.dataset.att || null, el.dataset.legacy === '1');
+});
 })();
