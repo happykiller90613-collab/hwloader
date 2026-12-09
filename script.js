@@ -1009,7 +1009,6 @@ function attName(a) {
   return p.split('/').pop() || 'файл';
 }
 function isImg(u) { return /\.(jpg|jpeg|png|webp)$/i.test(u || ''); }
-
 async function loadAttachments() {
   S.att = {};
   const res = await db.from('homework_attachments')
