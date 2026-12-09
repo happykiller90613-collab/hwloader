@@ -1094,3 +1094,60 @@ on('schedule', 'click', function (e) {
   if (!el) return;
   deleteAttachment(el.dataset.key, el.dataset.att || null, el.dataset.legacy === '1');
 });
+/* ================= ПЛАВНАЯ ОТРИСОВКА ================= */
+function autogrowBatch(list) {
+  const els = Array.prototype.slice.call(list || []);
+  if (!els.length) return;
+  for (let i = 0; i < els.length; i++) els[i].style.height = 'auto';
+  const h = [];
+  for (let i = 0; i < els.length; i++) {
+    h.push(Math.min(320, Math.max(44, els[i].scrollHeight + 2)));
+  }
+  for (let i = 0; i < els.length; i++) els[i].style.height = h[i] + 'px';
+}
+
+function autogrow(t) {
+  if (!t) return;
+  if (t._ag) cancelAnimationFrame(t._ag);
+  t._ag = requestAnimationFrame(function () {
+    t._ag = 0;
+    t.style.height = 'auto';
+    t.style.height = Math.min(320, Math.max(44, t.scrollHeight + 2)) + 'px';
+  });
+}
+
+function allAtt(k) {
+  const extra = attOf(k).filter(function (a) { return !!(a && safeUrl(a.url)); });
+  return legacyAtt(k).concat(extra);
+}
+
+(function () {
+  const core = render;
+  let keepY = 0;
+  render = function () {
+    const y = window.scrollY || window.pageYOffset || 0;
+    if (S.loading) { keepY = y; core(); return; }
+    const act = document.activeElement;
+    const keep = (act && act.classList && act.classList.contains('ta') && act.dataset && act.dataset.key)
+      ? { key: act.dataset.key, s: act.selectionStart, e: act.selectionEnd }
+      : null;
+    core();
+    const box = $('schedule');
+    if (!box) { keepY = 0; return; }
+    if (keep) {
+      const tas = box.querySelectorAll('.ta');
+      for (let i = 0; i < tas.length; i++) {
+        if (tas[i].dataset.key === keep.key) {
+          try {
+            tas[i].focus({ preventScroll: true });
+            tas[i].setSelectionRange(keep.s, keep.e);
+          } catch (e) {}
+          break;
+        }
+      }
+    }
+    const target = (y === 0 && keepY > 0) ? keepY : y;
+    if (Math.abs((window.scrollY || 0) - target) > 1) window.scrollTo(0, target);
+    keepY = 0;
+  };
+})();
