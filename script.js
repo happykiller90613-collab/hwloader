@@ -1071,3 +1071,4 @@ on('schedule', 'click', function (e) {
   if (!el) return;
   deleteAttachment(el.dataset.key, el.dataset.att || null, el.dataset.legacy === '1');
 });
+})();
