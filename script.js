@@ -375,7 +375,7 @@ function render() {
   }
   box.innerHTML = html || '<p class="empty">Ничего не найдено.</p>';
   Array.prototype.forEach.call(box.querySelectorAll('.day'), function (el, n) { el.style.setProperty('--d', (n * 60) + 'ms'); });
-  Array.prototype.forEach.call(box.querySelectorAll('.ta'), autogrow);
+  autogrowBatch(box.querySelectorAll('.ta'));
   setText('stats', S.cls + ' · ' + shownDays + ' дн. · задано ' + totalAssigned + ' · отмечено ' + totalDone + '/' + totalAssigned + (editable ? ' · редактирование' : ' · чтение'));
 }
 async function removeStorage(url) {
