@@ -1069,7 +1069,10 @@ async function uploadAttachments(key, files) {
     ok++;
   }
   render();
-  if (ok) toast('Прикреплено: ' + ok, 'success');
+    if (ok) {
+    toast('Прикреплено: ' + ok, 'success');
+    await logHw('hw_save', p.subject, p.date, p.idx, 'Файлов добавлено: ' + ok);
+  }
 }
 
 async function deleteAttachment(key, id, legacy) {
