@@ -820,15 +820,41 @@ async function moveHomework(subject, day, pos, idx, target) {
   const from = ymd(addDays(S.monday, day - 1));
   const sel = await db.from('homework').select('content,media_url,media_hash')
     .eq('class_name', S.cls).eq('date', from).eq('subject', subject).eq('lesson_index', idx).maybeSingle();
-  if (sel.error || !sel.data) return false;
-  const r = sel.data;
-  const has = (r.content && r.content.trim()) || r.media_url;
-  if (!has) { await deleteHwRow(from, subject, idx); return false; }
+  if (sel.error) throw sel.error;
+  const src = sel.data;
+  const attRes = await db.from('homework_attachments').select('id,hash')
+    .eq('class_name', S.cls).eq('date', from).eq('subject', subject).eq('lesson_index', idx);
+  if (attRes.error) throw attRes.error;
+  const atts = attRes.data || [];
+  const hasSrc = !!((src && src.content && src.content.trim()) || (src && src.media_url) || atts.length);
+  if (!hasSrc) {
+    if (src) await deleteHwRow(from, subject, idx);
+    return false;
+  }
+  const dst = await db.from('homework').select('content,media_url,media_hash')
+    .eq('class_name', S.cls).eq('date', target.date).eq('subject', subject).eq('lesson_index', target.idx).maybeSingle();
+  if (dst.error) throw dst.error;
+  const prev = dst.data;
+  let content = (src && src.content) || '';
+  if (prev && prev.content && prev.content.trim() && content.trim()) {
+    content = prev.content.replace(/\s+$/, '') + '\n— перенесено с ' + dmy(parseYmd(from)) + ' —\n' + content;
+  } else if (prev && prev.content && !content.trim()) {
+    content = prev.content;
+  }
+  content = content.slice(0, MAX_TEXT);
   const up = await db.from('homework').upsert({
     class_name: S.cls, date: target.date, subject: subject, lesson_index: target.idx,
-    content: r.content, media_url: r.media_url, media_hash: r.media_hash
+    content: content,
+    media_url: (src && src.media_url) || (prev && prev.media_url) || null,
+    media_hash: (src && src.media_hash) || (prev && prev.media_hash) || null
   }, { onConflict: 'class_name,date,subject,lesson_index' });
   if (up.error) throw up.error;
+  if (atts.length) {
+    const mv = await db.from('homework_attachments')
+      .update({ date: target.date, lesson_index: target.idx })
+      .eq('class_name', S.cls).eq('date', from).eq('subject', subject).eq('lesson_index', idx);
+    if (mv.error) throw mv.error;
+  }
   await deleteHwRow(from, subject, idx);
   return true;
 }
