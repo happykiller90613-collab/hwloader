@@ -425,15 +425,16 @@ async function deleteFile(key) {
   render(); toast('Файл удалён', 'success');
   await logHw('hw_file_delete', p.subject, p.date, p.idx, 'Одиночный файл');
 }
-
 function dayText(i) {
   const date = addDays(S.monday, i), ds = ymd(date);
   let t = DAYS[i] + ', ' + dmyFull(date) + '\n';
   filterSlotsByGroup(daySlots(i + 1)).forEach(function (s) {
-    const r = S.rows[slotKey(ds, s.subject, s.idx)];
-    t += '• ' + s.subject + (s.total > 1 ? ' (' + (s.idx + 1) + '-я группа)' : '') + ': ' +
-      ((r && r.content && r.content.trim()) ? r.content.trim() : '—') +
-      ((r && safeUrl(r.media_url)) ? ' [файл: ' + safeUrl(r.media_url) + ']' : '') + '\n';
+    const k = slotKey(ds, s.subject, s.idx);
+    const r = S.rows[k];
+    const files = allAtt(k);
+    const text = (r && r.content && r.content.trim()) ? r.content.trim() : '';
+    t += '• ' + s.subject + (s.total > 1 ? ' (' + (s.idx + 1) + (GROUP_SUBJECTS.indexOf(s.subject) >= 0 ? '-я группа' : '-й урок') + ')' : '') + ': ' + (text || (files.length ? '' : '—')) + '\n';
+    files.forEach(function (a) { t += '    файл: ' + attName(a) + ' — ' + a.url + '\n'; });
   });
   return t;
 }
