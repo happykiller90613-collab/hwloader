@@ -719,7 +719,7 @@ async function toggleLesson(day, it, el, btn) {
     btn.textContent = '×'; btn.title = 'Отменить урок';
     return;
   }
-  const ok = await askConfirm('Отменить «' + it.subject + '» (' + DAYS[day - 1] + ')? ДЗ переедет на следующий такой же урок — возможно, на следующей неделе — и удалится отсюда.');
+  const ok = await askConfirm('Отменить «' + it.subject + '» (' + DAYS[day - 1] + ')? ДЗ и все файлы переедут на следующий такой же урок — возможно, на следующей неделе. Если там уже есть ДЗ, тексты объединятся.');
   if (!ok) return;
   ED.cancelled[key] = it.subject;
   delete ED.restored[key];
