@@ -559,6 +559,22 @@ async function fetchRange(from, to, mode) {
   }
   return all;
 }
+async function fetchAttRange(from, to) {
+  const res = await db.from('homework_attachments')
+    .select('date,subject,lesson_index,url,file_name')
+    .eq('class_name', S.cls)
+    .gte('date', from).lte('date', to)
+    .order('created_at', { ascending: true })
+    .limit(5000);
+  if (res.error) throw res.error;
+  const map = {};
+  (res.data || []).forEach(function (a) {
+    const k = slotKey(a.date, a.subject, a.lesson_index);
+    if (!map[k]) map[k] = [];
+    map[k].push(a);
+  });
+  return map;
+}
 on('exportSubmit', 'click', async function () {
   const from = $('exportStart').value, to = $('exportEnd').value;
   const mode = $('exportMode') ? $('exportMode').value : 'date';
@@ -568,22 +584,41 @@ on('exportSubmit', 'click', async function () {
   btn.disabled = true; btn.textContent = 'Готовлю…';
   try {
     const rows = await fetchRange(from, to, mode);
+    const attMap = await fetchAttRange(from, to);
+    const seen = {};
+    const items = rows.map(function (r) {
+      const k = slotKey(r.date, r.subject, r.lesson_index);
+      seen[k] = 1;
+      return { date: r.date, subject: r.subject, idx: r.lesson_index, content: r.content, media_url: r.media_url, author_name: r.author_name, updated_at: r.updated_at };
+    });
+    Object.keys(attMap).forEach(function (k) {
+      if (seen[k]) return;
+      const p = keyParts(k);
+      items.push({ date: p.date, subject: p.subject, idx: p.idx, content: '', media_url: null, author_name: null, updated_at: null });
+    });
+    items.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.subject < b.subject ? -1 : a.subject > b.subject ? 1 : a.idx - b.idx); });
     let text = 'Домашнее задание · ' + S.cls + '\nПериод: ' + dmyFull(parseYmd(from)) + ' — ' + dmyFull(parseYmd(to)) +
       '\nОтбор: ' + (mode === 'date' ? 'день, на который задано' : 'дата добавления/изменения') + '\n';
-    if (!rows.length) text += '\nЗа этот период записей нет.\n';
-    let cur = '';
-    rows.forEach(function (r) {
+    let cur = '', count = 0;
+    items.forEach(function (r) {
+      const k = slotKey(r.date, r.subject, r.idx);
+      const files = attMap[k] || [];
+      const legacy = safeUrl(r.media_url);
+      const body = (r.content && r.content.trim()) ? r.content.trim() : '';
+      if (!body && !files.length && !legacy) return;
       if (r.date !== cur) {
         cur = r.date;
         const d = parseYmd(cur);
         text += '\n=== ' + dmyFull(d) + ', ' + DAYS[(d.getDay() + 6) % 7] + ' ===\n';
       }
-      if (!((r.content && r.content.trim()) || safeUrl(r.media_url))) return;
-      text += '\n' + r.subject + (r.lesson_index ? ' (' + (r.lesson_index + 1) + '-я группа)' : '') + ':\n';
-      if (r.content && r.content.trim()) text += r.content.trim() + '\n';
-      if (safeUrl(r.media_url)) text += 'Файл: ' + safeUrl(r.media_url) + '\n';
+      count++;
+      text += '\n' + r.subject + (r.idx ? ' (' + (r.idx + 1) + '-я группа)' : '') + ':\n';
+      if (body) text += body + '\n';
+      if (legacy) text += 'Файл: ' + legacy + '\n';
+      files.forEach(function (a) { text += 'Файл: ' + (a.file_name ? a.file_name + ' — ' : '') + a.url + '\n'; });
       if (r.author_name) text += '— ' + r.author_name + (r.updated_at ? ', ' + stamp(r.updated_at) : '') + '\n';
     });
+    if (!count) text += '\nЗа этот период записей нет.\n';
     const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -591,7 +626,7 @@ on('exportSubmit', 'click', async function () {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     closeModal('exportModal');
-    toast('Скачано записей: ' + rows.length, 'success');
+    toast('Скачано предметов: ' + count, 'success');
   } catch (e) { toast(humanError(e), 'danger'); }
   btn.disabled = false; btn.textContent = 'Скачать .txt';
 });
