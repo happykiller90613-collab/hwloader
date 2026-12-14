@@ -1110,8 +1110,12 @@ const btn = this;
     await loadWeek();
     if (!nCancel && !nRestore && !ED.dirty) toast('Нечего сохранять: нажми × у урока и подтверди', 'warn');
 else toast('Отменено: ' + nCancel + ' · возвращено: ' + nRestore + ' · ДЗ перенесено: ' + nMove, 'success');
-  } catch (e) { toast(humanError(e), 'danger'); }
-  btn.disabled = false; btn.textContent = 'Сохранить';
+  } catch (e) {
+  const raw = (e && (e.message || e.error_description)) || String(e);
+  toast('Сбой: ' + raw, 'danger');
+  console.error('scheduleEditSave', e);
+}
+btn.disabled = false; btn.textContent = 'Сохранить';
 });
 
 const journalNames = {};
