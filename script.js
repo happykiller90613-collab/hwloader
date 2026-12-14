@@ -875,9 +875,11 @@ function endDrag() {
   if (!drag) return;
   drag.el.classList.remove('dragging');
   const day = parseInt(drag.parent.dataset.day, 10);
+  const byPos = {};
+  baseList(day).forEach(function (b) { byPos[b.pos] = b; });
   ED.days[day] = Array.prototype.map.call(drag.parent.querySelectorAll('.schedule-item'), function (n) {
-    return { subject: n.dataset.subject, pos: parseInt(n.dataset.pos, 10) };
-  });
+    return byPos[parseInt(n.dataset.pos, 10)];
+  }).filter(Boolean);
   ED.dirty = true;
   drag = null;
   document.removeEventListener('pointermove', onDragMove);
