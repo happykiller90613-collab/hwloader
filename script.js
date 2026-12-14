@@ -869,3 +869,291 @@ function endDrag() {
   document.removeEventListener('pointerup', endDrag);
   document.removeEventListener('pointercancel', endDrag);
 }
+async function findTarget(subject, day, pos, idx) {
+  const before = buildSlots(ED.days[day], function (x) {
+    return !!ED.cancelled[edKey(day, x.pos)] && x.pos !== pos;
+  });
+  let start = 0;
+  for (let i = 0; i < before.length; i++) {
+    if (before[i].pos === pos && before[i].idx === idx) { start = i + 1; break; }
+  }
+  for (let i = start; i < before.length; i++) {
+    if (before[i].subject === subject && before[i].idx === idx) {
+      return { date: ymd(addDays(S.monday, day - 1)), idx: before[i].idx };
+    }
+  }
+  for (let d = day + 1; d <= 5; d++) {
+    const sl = buildSlots(ED.days[d], function (x) { return !!ED.cancelled[edKey(d, x.pos)]; });
+    for (let i = 0; i < sl.length; i++) {
+      if (sl[i].subject === subject && sl[i].idx === idx) {
+        return { date: ymd(addDays(S.monday, d - 1)), idx: sl[i].idx };
+      }
+    }
+  }
+  const nextMonday = addDays(S.monday, 7);
+  const ex = await db.from('schedule_exceptions')
+    .select('day_of_week,original_subject,original_position,action,new_position')
+    .eq('class_name', S.cls).eq('week_start', ymd(nextMonday));
+  const rows = (!ex.error && ex.data) ? ex.data : [];
+  const cmap = {}, mmap = {};
+  rows.forEach(function (r) {
+    if (r.action === 'cancel') cmap[r.day_of_week + '|' + r.original_position] = 1;
+    if (r.action === 'move') mmap[r.original_subject + '|' + r.original_position] = r.new_position;
+  });
+  for (let d = 1; d <= 5; d++) {
+    let items = baseList(d).filter(function (it) { return !cmap[d + '|' + it.pos]; });
+    if (Object.keys(mmap).length) {
+      items = items.slice().sort(function (a, b) {
+        const ka = mmap[a.subject + '|' + a.pos], kb = mmap[b.subject + '|' + b.pos];
+        const va = ka == null ? a.pos : ka, vb = kb == null ? b.pos : kb;
+        return (va - vb) || (a.pos - b.pos);
+      });
+    }
+    const sl = buildSlots(items, function () { return false; });
+    for (let i = 0; i < sl.length; i++) {
+      if (sl[i].subject === subject && sl[i].idx === idx) {
+        return { date: ymd(addDays(nextMonday, d - 1)), idx: sl[i].idx };
+      }
+    }
+  }
+  return null;
+}
+
+function deleteHwRow(date, subject, idx) {
+  return db.from('homework').delete()
+    .eq('class_name', S.cls).eq('date', date).eq('subject', subject).eq('lesson_index', idx);
+}
+
+async function moveHomework(subject, day, pos, idx, target) {
+  const from = ymd(addDays(S.monday, day - 1));
+  const sel = await db.from('homework').select('content,media_url,media_hash')
+    .eq('class_name', S.cls).eq('date', from).eq('subject', subject).eq('lesson_index', idx).maybeSingle();
+  if (sel.error) throw sel.error;
+  const src = sel.data;
+  const attRes = await db.from('homework_attachments').select('id')
+    .eq('class_name', S.cls).eq('date', from).eq('subject', subject).eq('lesson_index', idx);
+  if (attRes.error) throw attRes.error;
+  const atts = attRes.data || [];
+  const hasSrc = !!((src && src.content && src.content.trim()) || (src && src.media_url) || atts.length);
+  if (!hasSrc) {
+    if (src) await deleteHwRow(from, subject, idx);
+    return false;
+  }
+  const dst = await db.from('homework').select('content,media_url,media_hash')
+    .eq('class_name', S.cls).eq('date', target.date).eq('subject', subject).eq('lesson_index', target.idx).maybeSingle();
+  if (dst.error) throw dst.error;
+  const prev = dst.data;
+  let content = (src && src.content) || '';
+  if (prev && prev.content && prev.content.trim() && content.trim()) {
+    content = prev.content.replace(/\s+$/, '') + '\n— перенесено с ' + dmy(parseYmd(from)) + ' —\n' + content;
+  } else if (prev && prev.content && !content.trim()) {
+    content = prev.content;
+  }
+  content = content.slice(0, MAX_TEXT);
+  const up = await db.from('homework').upsert({
+    class_name: S.cls, date: target.date, subject: subject, lesson_index: target.idx,
+    content: content,
+    media_url: (src && src.media_url) || (prev && prev.media_url) || null,
+    media_hash: (src && src.media_hash) || (prev && prev.media_hash) || null
+  }, { onConflict: 'class_name,date,subject,lesson_index' });
+  if (up.error) throw up.error;
+  if (atts.length) {
+    const mv = await db.from('homework_attachments')
+      .update({ date: target.date, lesson_index: target.idx })
+      .eq('class_name', S.cls).eq('date', from).eq('subject', subject).eq('lesson_index', idx);
+    if (mv.error) throw mv.error;
+  }
+  await deleteHwRow(from, subject, idx);
+  return true;
+}
+
+async function logChange(type, subject, day, pos, newPos, affected, details, hwDate) {
+  if (!S.user) return;
+  const base = {
+    class_name: S.cls,
+    action_type: type,
+    subject: String(subject || '').slice(0, 120),
+    week_start: hwDate ? ymd(mondayOf(parseYmd(hwDate))) : (ED.week || ymd(S.monday)),
+    day_of_week: hwDate ? ((parseYmd(hwDate).getDay() + 6) % 7) + 1 : (day || 1),
+    old_position: pos == null ? null : pos,
+    new_position: newPos == null ? null : newPos,
+    affected_homework: !!affected,
+    changed_by: S.user.id
+  };
+  const full = Object.assign({}, base, {
+    details: details ? String(details).slice(0, 300) : null,
+    hw_date: hwDate || null
+  });
+  let res = await db.from('schedule_changes_log').insert(full);
+  if (res.error) res = await db.from('schedule_changes_log').insert(base);
+  if (res.error) {
+    console.warn('journal', res.error);
+    toast('Журнал: ' + (res.error.message || 'запись не сохранена'), 'warn');
+  }
+}
+
+async function logHw(type, subject, dateStr, idx, details) {
+  const d = ((parseYmd(dateStr).getDay() + 6) % 7) + 1;
+  await logChange(type, subject, d, idx, null, false, details, dateStr);
+  }
+on('scheduleEditSave', 'click', async function () {
+  const btn = this;
+  btn.disabled = true; btn.textContent = 'Сохраняю…';
+  let nCancel = 0, nRestore = 0, nMove = 0;
+  try {
+    for (const key in ED.cancelled) {
+      const p = key.split('|'), day = +p[0], pos = +p[1], subject = ED.cancelled[key];
+      const already = excFor(day).some(function (e) {
+        return e.action === 'cancel' && e.original_position === pos && e.original_subject === subject;
+      });
+      if (already) continue;
+      const ins = await db.from('schedule_exceptions').insert({
+        class_name: S.cls, week_start: ED.week, day_of_week: day,
+        original_subject: subject, original_position: pos, action: 'cancel', created_by: S.user.id
+      });
+      if (ins.error) throw ins.error;
+      let idxs = [0, 1];
+      if (GROUP_SUBJECTS.indexOf(subject) < 0) {
+        const all = buildSlots(ED.days[day], function () { return false; });
+        const mine = all.filter(function (s) { return s.pos === pos; });
+        idxs = mine.length ? [mine[0].idx] : [0];
+      }
+      let moved = false;
+      for (let i = 0; i < idxs.length; i++) {
+        const t = await findTarget(subject, day, pos, idxs[i]);
+        if (t && await moveHomework(subject, day, pos, idxs[i], t)) { moved = true; nMove++; }
+      }
+      await logChange('cancel', subject, day, pos, null, moved, null);
+      nCancel++;
+    }
+    for (const key in ED.restored) {
+      const p = key.split('|'), day = +p[0], pos = +p[1], subject = ED.restored[key];
+      const del = await db.from('schedule_exceptions').delete()
+        .eq('class_name', S.cls).eq('week_start', ED.week).eq('day_of_week', day)
+        .eq('original_subject', subject).eq('original_position', pos).eq('action', 'cancel');
+      if (del.error) throw del.error;
+      await logChange('restore', subject, day, pos, null, false, null);
+      nRestore++;
+    }
+    if (ED.dirty) {
+      for (let d = 1; d <= 5; d++) {
+        const rm = await db.from('schedule_exceptions').delete()
+          .eq('class_name', S.cls).eq('week_start', ED.week).eq('day_of_week', d).eq('action', 'move');
+        if (rm.error) throw rm.error;
+        const rows = [];
+        ED.days[d].forEach(function (it) {
+          if (ED.cancelled[edKey(d, it.pos)]) return;
+          rows.push({
+            class_name: S.cls, week_start: ED.week, day_of_week: d,
+            original_subject: it.subject, original_position: it.pos,
+            action: 'move', new_position: rows.length, created_by: S.user.id
+          });
+        });
+        if (rows.length) {
+          const ins = await db.from('schedule_exceptions').insert(rows);
+          if (ins.error) throw ins.error;
+        }
+      }
+      await logChange('move', 'Порядок уроков', 1, null, null, false, 'Изменён порядок предметов');
+    }
+    closeModal('scheduleEditModal');
+    await loadWeek();
+    toast('Отменено: ' + nCancel + ' · возвращено: ' + nRestore + ' · ДЗ перенесено: ' + nMove, 'success');
+  } catch (e) { toast(humanError(e), 'danger'); }
+  btn.disabled = false; btn.textContent = 'Сохранить';
+});
+
+const journalNames = {};
+async function journalName(id) {
+  if (!id) return 'Участник';
+  if (journalNames[id]) return journalNames[id];
+  let name = null;
+  try {
+    const r = await db.rpc('get_user_name', { user_id: id });
+    if (!r.error && r.data) name = r.data;
+  } catch (e) {}
+  if (!name && S.user && S.user.id === id) name = S.user.display_name;
+  journalNames[id] = name || 'Участник';
+  return journalNames[id];
+}
+
+on('changesLogBtn', 'click', async function () {
+  openModal('changesLogModal');
+  const box = $('changesLogList');
+  if (!box) return;
+  box.innerHTML = '<p class="empty">Загрузка…</p>';
+  const res = await db.from('schedule_changes_log').select('*')
+    .eq('class_name', S.cls).order('changed_at', { ascending: false }).limit(80);
+  if (res.error) {
+    box.innerHTML = '<p class="empty">Журнал недоступен</p><div class="change-details">' +
+      esc(res.error.message || String(res.error)) + '</div>';
+    return;
+  }
+  const rows = res.data || [];
+  if (!rows.length) {
+    box.innerHTML = '<p class="empty">Пока пусто. Записи появятся после изменения расписания или ДЗ.</p>';
+    return;
+  }
+  const labels = {
+    cancel: 'Отмена урока', restore: 'Возврат урока', move: 'Порядок уроков',
+    swap: 'Замена', hw_save: 'ДЗ обновлено', hw_file_delete: 'Файл удалён'
+  };
+  const out = [];
+  for (let i = 0; i < rows.length; i++) {
+    const e = rows[i];
+    const who = await journalName(e.changed_by);
+    const when = stamp(e.changed_at);
+    let target;
+    if (e.hw_date) {
+      const d = parseYmd(e.hw_date);
+      target = dmyFull(d) + ', ' + (DAYS[(d.getDay() + 6) % 7] || 'выходной');
+    } else if (e.day_of_week >= 1 && e.day_of_week <= 5) {
+      target = DAYS[e.day_of_week - 1] + (e.week_start ? ', неделя с ' + dmy(parseYmd(e.week_start)) : '');
+    } else {
+      target = e.week_start ? 'неделя с ' + dmy(parseYmd(e.week_start)) : '—';
+    }
+    const type = String(e.action_type || '');
+    out.push(
+      '<div class="change-entry"><div class="change-header">' +
+      '<span class="change-author">' + esc(who) + '</span>' +
+      '<span class="change-time">' + esc(when) + '</span></div>' +
+      '<div class="change-desc"><span class="change-action ' + esc(type) + '">' +
+      esc(labels[type] || type || 'Событие') + '</span>' + esc(e.subject || '') + ' · ' + esc(target) +
+      (e.affected_homework ? ' · ДЗ перенесено' : '') + '</div>' +
+      (e.details ? '<div class="change-details">' + esc(String(e.details).slice(0, 300)) + '</div>' : '') +
+      '</div>'
+    );
+  }
+  box.innerHTML = out.join('');
+});
+
+(function () {
+  const core = render;
+  let keepY = 0;
+  render = function () {
+    const y = window.scrollY || window.pageYOffset || 0;
+    if (S.loading) { keepY = y; core(); return; }
+    const act = document.activeElement;
+    const keep = (act && act.classList && act.classList.contains('ta') && act.dataset && act.dataset.key)
+      ? { key: act.dataset.key, s: act.selectionStart, e: act.selectionEnd }
+      : null;
+    core();
+    const box = $('schedule');
+    if (!box) { keepY = 0; return; }
+    if (keep) {
+      const tas = box.querySelectorAll('.ta');
+      for (let i = 0; i < tas.length; i++) {
+        if (tas[i].dataset.key === keep.key) {
+          try {
+            tas[i].focus({ preventScroll: true });
+            tas[i].setSelectionRange(keep.s, keep.e);
+          } catch (e) {}
+          break;
+        }
+      }
+    }
+    const goal = (y === 0 && keepY > 0) ? keepY : y;
+    if (Math.abs((window.scrollY || 0) - goal) > 1) window.scrollTo(0, goal);
+    keepY = 0;
+  };
+})();
