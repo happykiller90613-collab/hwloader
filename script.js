@@ -1157,3 +1157,28 @@ on('changesLogBtn', 'click', async function () {
     keepY = 0;
   };
 })();
+/* ================= ЗАПУСК ================= */
+(function init() {
+  const sel = $('classSelect');
+  if (sel) {
+    sel.innerHTML = CLASSES.map(function (c) {
+      return '<option value="' + esc(c) + '">' + esc(c) + '</option>';
+    }).join('');
+    const saved = localStorage.getItem('hw_class');
+    S.cls = CLASSES.indexOf(saved) >= 0 ? saved : '9Д';
+    sel.value = S.cls;
+  }
+  S.monday = mondayOf(new Date());
+  loadSettings();
+  updateSettingsUI();
+  paintAuth();
+  render();
+  db.auth.getSession()
+    .then(function (r) { return refreshUser(r.data.session); })
+    .then(function () { render(); loadWeek(); })
+    .catch(function () { loadWeek(); });
+  db.auth.onAuthStateChange(function (event, session) {
+    if (event === 'TOKEN_REFRESHED') return;
+    refreshUser(session).then(render);
+  });
+})();
