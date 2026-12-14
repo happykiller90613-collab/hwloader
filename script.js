@@ -177,7 +177,6 @@ function attName(a) {
   return p.split('/').pop() || 'файл';
 }
 function isImg(u) { return /\.(jpg|jpeg|png|webp)$/i.test(u || ''); }
-
 function humanError(e) {
   const m = (e && (e.message || e.error_description)) || String(e);
   if (/row-level security|42501|permission denied/i.test(m)) return 'Нет прав. Войди как редактор этого класса или админ.';
