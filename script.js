@@ -782,7 +782,7 @@ on('scheduleEditBtn', 'click', function () {
   ED.week = ymd(S.monday);
   ED.days = {}; ED.cancelled = {}; ED.restored = {}; ED.dirty = false;
   for (let d = 1; d <= 5; d++) {
-    ED.days[d] = orderedList(d).map(function (it) { return { subject: it.subject, pos: it.pos }; });
+    ED.days[d] = editorList(d);
     excFor(d).forEach(function (e) {
       if (e.action === 'cancel') ED.cancelled[edKey(d, e.original_position)] = e.original_subject;
     });
