@@ -967,23 +967,45 @@ async function moveHomework(subject, day, pos, idx, target) {
   } else if (prev && prev.content && !content.trim()) {
     content = prev.content;
   }
-  content = content.slice(0, MAX_TEXT);
   const up = await db.from('homework').upsert({
     class_name: S.cls, date: target.date, subject: subject, lesson_index: target.idx,
-    content: content,
+    content: content.slice(0, MAX_TEXT),
     media_url: (src && src.media_url) || (prev && prev.media_url) || null,
     media_hash: (src && src.media_hash) || (prev && prev.media_hash) || null
   }, { onConflict: 'class_name,date,subject,lesson_index' });
   if (up.error) throw up.error;
-  if (atts.length) {
-    const mv = await db.from('homework_attachments')
-      .update({ date: target.date, lesson_index: target.idx })
-      .eq('class_name', S.cls).eq('date', from).eq('subject', subject).eq('lesson_index', idx);
-    if (mv.error) throw mv.error;
+  const moved = [];
+  try {
+    for (let i = 0; i < atts.length; i++) {
+      const mv = await db.from('homework_attachments')
+        .update({ date: target.date, lesson_index: target.idx }).eq('id', atts[i].id);
+      if (mv.error) {
+        if (/23505|duplicate key/i.test(mv.error.message || '')) {
+          const rm = await db.from('homework_attachments').delete().eq('id', atts[i].id);
+          if (rm.error) throw rm.error;
+          continue;
+        }
+        throw mv.error;
+      }
+      moved.push(atts[i].id);
+    }
+  } catch (e) {
+    for (let i = 0; i < moved.length; i++) {
+      await db.from('homework_attachments').update({ date: from, lesson_index: idx }).eq('id', moved[i]);
+    }
+    if (prev) {
+      await db.from('homework').upsert({
+        class_name: S.cls, date: target.date, subject: subject, lesson_index: target.idx,
+        content: prev.content, media_url: prev.media_url, media_hash: prev.media_hash
+      }, { onConflict: 'class_name,date,subject,lesson_index' });
+    } else {
+      await deleteHwRow(target.date, subject, target.idx);
+    }
+    throw e;
   }
   await deleteHwRow(from, subject, idx);
   return true;
-}
+  }
 
 async function logChange(type, subject, day, pos, newPos, affected, details, hwDate) {
   if (!S.user) return;
