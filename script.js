@@ -239,9 +239,13 @@ document.addEventListener('click', function (e) {
 });
 document.addEventListener('keydown', function (e) {
   if (e.key !== 'Escape') return;
-  ['loginModal','exportModal','confirmModal','scheduleEditModal','changesLogModal'].forEach(function (id) {
-    const m = $(id); if (m && !m.classList.contains('hidden')) closeModal(id);
-  });
+  const c = $('confirmModal');
+  if (c && !c.classList.contains('hidden')) { closeModal('confirmModal'); return; }
+  const ids = ['scheduleEditModal','changesLogModal','exportModal','loginModal'];
+  for (let i = 0; i < ids.length; i++) {
+    const m = $(ids[i]);
+    if (m && !m.classList.contains('hidden')) { closeModal(ids[i]); return; }
+  }
 });
 
 function loadSettings() {
