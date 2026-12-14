@@ -275,3 +275,8 @@ body{background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden;
 .schedule-edit-days::-webkit-scrollbar-thumb:hover {
   background: linear-gradient(180deg, var(--cyan), var(--green));
 }
+#confirmModal { z-index: 95; }
+#confirmModal .modal-card {
+  border-color: rgba(251,113,133,.45);
+  box-shadow: 0 24px 60px rgba(0,0,0,.6), 0 0 0 1px rgba(251,113,133,.18);
+  }
