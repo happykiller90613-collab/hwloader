@@ -1046,7 +1046,8 @@ async function logHw(type, subject, dateStr, idx, details) {
   await logChange(type, subject, d, idx, null, false, details, dateStr);
   }
 on('scheduleEditSave', 'click', async function () {
-  const btn = this;
+if (confirmResolve) { toast('Сначала подтверди отмену урока в окне сверху', 'warn'); return; }
+const btn = this;
   btn.disabled = true; btn.textContent = 'Сохраняю…';
   let nCancel = 0, nRestore = 0, nMove = 0;
   try {
