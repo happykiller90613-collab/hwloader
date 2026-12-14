@@ -91,7 +91,13 @@ function canEdit() { return !!S.user && (S.user.role === 'admin' || (S.user.role
 function isAdmin() { return !!(S.user && S.user.role === 'admin'); }
 function baseList(dayNum) {
   const list = (SCHEDULE[S.cls] && SCHEDULE[S.cls][dayNum]) || [];
-  return list.map(function (subject, pos) { return { subject: subject, pos: pos }; });
+  const seen = {}, totals = {};
+  list.forEach(function (s) { totals[s] = (totals[s] || 0) + 1; });
+  return list.map(function (subject, pos) {
+    const k = seen[subject] || 0;
+    seen[subject] = k + 1;
+    return { subject: subject, pos: pos, idx: k, total: totals[subject] };
+  });
 }
 function excFor(dayNum) { return S.scheduleExceptions[dayNum] || []; }
 function isCancelledDB(dayNum, it) {
@@ -113,23 +119,32 @@ function orderedList(dayNum) {
   });
 }
 function buildSlots(items, cancelled) {
-  const seen = {}; const out = [];
+  const out = [];
   items.forEach(function (it) {
     if (cancelled(it)) return;
-    const isGroup = GROUP_SUBJECTS.indexOf(it.subject) >= 0;
-    const k = seen[it.subject] || 0; seen[it.subject] = k + 1;
-    if (isGroup) {
-      if (k === 0) {
+    if (GROUP_SUBJECTS.indexOf(it.subject) >= 0) {
+      if (it.idx === 0) {
         out.push({ subject: it.subject, pos: it.pos, idx: 0, total: 2 });
         out.push({ subject: it.subject, pos: it.pos, idx: 1, total: 2 });
       }
     } else {
-      let total = 0;
-      items.forEach(function (x) { if (x.subject === it.subject && !cancelled(x)) total++; });
-      out.push({ subject: it.subject, pos: it.pos, idx: k, total: total });
+      out.push({ subject: it.subject, pos: it.pos, idx: it.idx, total: it.total });
     }
   });
   return out;
+}
+function editorList(dayNum) {
+  const items = baseList(dayNum);
+  const moves = {};
+  excFor(dayNum).forEach(function (e) {
+    if (e.action === 'move') moves[e.original_subject + '|' + e.original_position] = e.new_position;
+  });
+  if (!Object.keys(moves).length) return items;
+  return items.slice().sort(function (a, b) {
+    const ka = moves[a.subject + '|' + a.pos], kb = moves[b.subject + '|' + b.pos];
+    const va = ka == null ? a.pos : ka, vb = kb == null ? b.pos : kb;
+    return (va - vb) || (a.pos - b.pos);
+  });
 }
 function daySlots(dayNum) {
   return buildSlots(orderedList(dayNum), function () { return false; });
