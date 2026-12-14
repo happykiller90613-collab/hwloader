@@ -915,13 +915,14 @@ async function findTarget(subject, day, pos, idx) {
   const cmap = {}, mmap = {};
   rows.forEach(function (r) {
     if (r.action === 'cancel') cmap[r.day_of_week + '|' + r.original_position] = 1;
-    if (r.action === 'move') mmap[r.original_subject + '|' + r.original_position] = r.new_position;
+    if (r.action === 'move') mmap[r.day_of_week + '|' + r.original_subject + '|' + r.original_position] = r.new_position;
   });
   for (let d = 1; d <= 5; d++) {
     let items = baseList(d).filter(function (it) { return !cmap[d + '|' + it.pos]; });
     if (Object.keys(mmap).length) {
       items = items.slice().sort(function (a, b) {
-        const ka = mmap[a.subject + '|' + a.pos], kb = mmap[b.subject + '|' + b.pos];
+        const ka = mmap[d + '|' + a.subject + '|' + a.pos];
+        const kb = mmap[d + '|' + b.subject + '|' + b.pos];
         const va = ka == null ? a.pos : ka, vb = kb == null ? b.pos : kb;
         return (va - vb) || (a.pos - b.pos);
       });
@@ -934,7 +935,7 @@ async function findTarget(subject, day, pos, idx) {
     }
   }
   return null;
-}
+      }
 
 function deleteHwRow(date, subject, idx) {
   return db.from('homework').delete()
