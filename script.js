@@ -1108,7 +1108,8 @@ const btn = this;
     }
     closeModal('scheduleEditModal');
     await loadWeek();
-    toast('Отменено: ' + nCancel + ' · возвращено: ' + nRestore + ' · ДЗ перенесено: ' + nMove, 'success');
+    if (!nCancel && !nRestore && !ED.dirty) toast('Нечего сохранять: нажми × у урока и подтверди', 'warn');
+else toast('Отменено: ' + nCancel + ' · возвращено: ' + nRestore + ' · ДЗ перенесено: ' + nMove, 'success');
   } catch (e) { toast(humanError(e), 'danger'); }
   btn.disabled = false; btn.textContent = 'Сохранить';
 });
