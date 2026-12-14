@@ -425,7 +425,8 @@ function render() {
           body += '</div>';
           const isDone = localStorage.getItem(doneKey(k)) === '1';
           if (content.trim()) body += '<button class="hw-text' + (isDone ? ' done' : '') + '" data-act="done" data-key="' + esc(k) + '" type="button">' + esc(content) + '</button>';
-          else if (!files.length) body += '<span class="empty">' + (r && content === '' ? 'Ничего не задано' : 'Пока неизвестно') + '</span>';
+          else if (files.length) body += '<button class="hw-text' + (isDone ? ' done' : '') + '" data-act="done" data-key="' + esc(k) + '" type="button">Отметить выполненным</button>';
+          else body += '<span class="empty">' + (r && content === '' ? 'Ничего не задано' : 'Пока неизвестно') + '</span>';
           files.forEach(function (a) {
             if (isImg(a.url)) body += '<img class="thumb" src="' + esc(a.url) + '" alt="ДЗ" loading="lazy"><a class="file-btn" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">Открыть ' + esc(attName(a)) + '</a>';
             else body += '<a class="file-btn" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">Скачать ' + esc(attName(a)) + '</a>';
