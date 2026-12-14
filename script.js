@@ -887,6 +887,11 @@ function endDrag() {
   document.removeEventListener('pointercancel', endDrag);
 }
 async function findTarget(subject, day, pos, idx) {
+  const isGroup = GROUP_SUBJECTS.indexOf(subject) >= 0;
+  const match = function (s) {
+    if (s.subject !== subject) return false;
+    return isGroup ? s.idx === idx : true;
+  };
   const before = buildSlots(ED.days[day], function (x) {
     return !!ED.cancelled[edKey(day, x.pos)] && x.pos !== pos;
   });
@@ -895,16 +900,12 @@ async function findTarget(subject, day, pos, idx) {
     if (before[i].pos === pos && before[i].idx === idx) { start = i + 1; break; }
   }
   for (let i = start; i < before.length; i++) {
-    if (before[i].subject === subject && before[i].idx === idx) {
-      return { date: ymd(addDays(S.monday, day - 1)), idx: before[i].idx };
-    }
+    if (match(before[i])) return { date: ymd(addDays(S.monday, day - 1)), idx: before[i].idx };
   }
   for (let d = day + 1; d <= 5; d++) {
     const sl = buildSlots(ED.days[d], function (x) { return !!ED.cancelled[edKey(d, x.pos)]; });
     for (let i = 0; i < sl.length; i++) {
-      if (sl[i].subject === subject && sl[i].idx === idx) {
-        return { date: ymd(addDays(S.monday, d - 1)), idx: sl[i].idx };
-      }
+      if (match(sl[i])) return { date: ymd(addDays(S.monday, d - 1)), idx: sl[i].idx };
     }
   }
   const nextMonday = addDays(S.monday, 7);
@@ -929,14 +930,11 @@ async function findTarget(subject, day, pos, idx) {
     }
     const sl = buildSlots(items, function () { return false; });
     for (let i = 0; i < sl.length; i++) {
-      if (sl[i].subject === subject && sl[i].idx === idx) {
-        return { date: ymd(addDays(nextMonday, d - 1)), idx: sl[i].idx };
-      }
+      if (match(sl[i])) return { date: ymd(addDays(nextMonday, d - 1)), idx: sl[i].idx };
     }
   }
   return null;
       }
-
 function deleteHwRow(date, subject, idx) {
   return db.from('homework').delete()
     .eq('class_name', S.cls).eq('date', date).eq('subject', subject).eq('lesson_index', idx);
