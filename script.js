@@ -206,7 +206,14 @@ function toast(msg, kind) {
 function showBanner(text, kind) { const b = $('banner'); if (b) { b.textContent = text; b.className = 'banner ' + kind; } }
 function hideBanner() { const b = $('banner'); if (b) b.className = 'banner hidden'; }
 let confirmResolve = null;
-function openModal(id) { const m = $(id); if (!m) return; m.classList.remove('hidden'); const f = m.querySelector('input,select,button'); if (f) f.focus(); }
+function openModal(id) {
+  const m = $(id);
+  if (!m) return;
+  if (id === 'confirmModal') document.body.appendChild(m);
+  m.classList.remove('hidden');
+  const f = m.querySelector('input,select,button');
+  if (f) f.focus();
+}
 function closeModal(id) {
   const m = $(id); if (m) m.classList.add('hidden');
   if (id === 'confirmModal' && confirmResolve) { const r = confirmResolve; confirmResolve = null; r(false); }
