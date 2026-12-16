@@ -407,8 +407,13 @@ function render() {
     totalAssigned += assigned.length; totalDone += dayDone;
     let slots = visible;
     const dayMatch = q && (DAYS[i].toLowerCase().indexOf(q) >= 0 || ds.indexOf(q) >= 0 || dmy(date).indexOf(q) >= 0);
-    if (q && !dayMatch) slots = slots.filter(function (s) { return s.subject.toLowerCase().indexOf(q) >= 0; });
-    if (S.onlyTodo) slots = slots.filter(function (s) {
+    if (q && !dayMatch) slots = slots.filter(function (s) {
+if (s.subject.toLowerCase().indexOf(q) >= 0) return true;
+const kk = slotKey(ds, s.subject, s.idx);
+const rr = S.rows[kk];
+if (rr && rr.content && String(rr.content).toLowerCase().indexOf(q) >= 0) return true;
+return allAtt(kk).some(function (a) { return attName(a).toLowerCase().indexOf(q) >= 0; });
+});    if (S.onlyTodo) slots = slots.filter(function (s) {
       const k = slotKey(ds, s.subject, s.idx);
       return hasHw(k) && localStorage.getItem(doneKey(k)) !== '1';
     });
