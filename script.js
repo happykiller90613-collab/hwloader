@@ -1132,7 +1132,7 @@ else if (has && !t) { nStuck++; }
     await loadWeek();
     if (!nCancel && !nRestore && !ED.dirty) toast('Нечего сохранять: нажми × у урока и подтверди', 'warn');
 else toast('Отменено: ' + nCancel + ' · возвращено: ' + nRestore + ' · ДЗ перенесено: ' + nMove, 'success');
-  } catch (e) {
+if (nStuck) toast('Внимание: ' + nStuck + ' ДЗ остались на отменённом уроке — следующего такого предмета нет. Верни урок через ↺ или перенеси текст вручную.', 'warn');  } catch (e) {
   const raw = (e && (e.message || e.error_description)) || String(e);
   toast('Сбой: ' + raw, 'danger');
   console.error('scheduleEditSave', e);
