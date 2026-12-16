@@ -1088,10 +1088,13 @@ const btn = this;
         idxs = mine.length ? [mine[0].idx] : [0];
       }
       let moved = false;
-      for (let i = 0; i < idxs.length; i++) {
-        const t = await findTarget(subject, day, pos, idxs[i]);
-        if (t && await moveHomework(subject, day, pos, idxs[i], t)) { moved = true; nMove++; }
-      }
+for (let i = 0; i < idxs.length; i++) {
+const from = ymd(addDays(S.monday, day - 1));
+const has = hasHw(slotKey(from, subject, idxs[i]));
+const t = await findTarget(subject, day, pos, idxs[i]);
+if (t && await moveHomework(subject, day, pos, idxs[i], t)) { moved = true; nMove++; }
+else if (has && !t) { nStuck++; }
+}
       await logChange('cancel', subject, day, pos, null, moved, null);
       nCancel++;
     }
