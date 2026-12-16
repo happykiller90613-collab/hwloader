@@ -699,6 +699,11 @@ on('classSelect', 'change', function (e) {
   render(); loadWeek();
 });
 window.addEventListener('focus', function () {
+  if (document.hidden) return;
+  const busy = ['scheduleEditModal','changesLogModal','exportModal','loginModal','confirmModal'].some(function (id) {
+    const m = $(id); return m && !m.classList.contains('hidden');
+  });
+  if (busy) return;
   if (Date.now() - S.fetchedAt > 60000) loadWeek();
 });
 on('exportBtn', 'click', function () {
