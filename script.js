@@ -599,11 +599,8 @@ on('schedule', 'click', function (e) {
   if (act === 'save') saveRow(key, el.closest('.row'));
   else if (act === 'delatt') deleteAttachment(key, el.dataset.att || null, el.dataset.legacy === '1');
   else if (act === 'delfile') deleteFile(key);
-  else if (act === 'done') {
-    const k = doneKey(key);
-    if (localStorage.getItem(k) === '1') localStorage.removeItem(k); else localStorage.setItem(k, '1');
-    render();
-  } else if (act === 'revert') {
+  else if (act === 'done') toggleDone(key, el);
+  else if (act === 'revert') {
     localStorage.removeItem(draftKey(key));
     render(); toast('Черновик сброшен', 'warn');
   } else if (act === 'copyday') copyDay(parseInt(el.dataset.day, 10));
