@@ -324,7 +324,15 @@ function autogrow(t) {
     t.style.height = Math.min(320, Math.max(44, t.scrollHeight + 2)) + 'px';
   });
                           }
+let weekReq = 0;
+
 function readCache(wid) { try { return JSON.parse(localStorage.getItem('hw_cache|' + wid) || 'null'); } catch (e) { return null; } }
+
+function applyCache(c) {
+  S.rows = c.rows || {};
+  S.att = c.att || {};
+  S.scheduleExceptions = c.exc || {};
+  }
 
 async function loadAttachments() {
   S.att = {};
@@ -342,35 +350,56 @@ async function loadAttachments() {
 }
 
 async function loadWeek() {
-  S.loading = true; hideBanner(); render();
+  const req = ++weekReq;
   const wid = weekId();
-  try {
-    const res = await db.from('homework')
+  const from = ymd(S.monday), to = ymd(addDays(S.monday, 4));
+  const cached = readCache(wid);
+  if (cached) { applyCache(cached); hideBanner(); render(); }
+  else { S.loading = true; hideBanner(); render(); }
+
+  const [rHw, rEx, rAt] = await Promise.all([
+    db.from('homework')
       .select('date,subject,lesson_index,content,media_url,media_hash,author_name,updated_at')
-      .eq('class_name', S.cls)
-      .gte('date', ymd(S.monday)).lte('date', ymd(addDays(S.monday, 4)))
-      .limit(500);
-    if (res.error) throw res.error;
-    const rows = {};
-    (res.data || []).forEach(function (r) { rows[slotKey(r.date, r.subject, r.lesson_index)] = r; });
-    S.rows = rows; S.fetchedAt = Date.now();
-    try { localStorage.setItem('hw_cache|' + wid, JSON.stringify({ t: Date.now(), rows: rows })); } catch (e) {}
-  } catch (e) {
-    const c = readCache(wid);
-    if (c) { S.rows = c.rows; showBanner('Нет связи с базой. Показана копия от ' + stamp(new Date(c.t).toISOString()), 'warn'); }
-    else { S.rows = {}; showBanner(humanError(e), 'err'); }
-  }
-  try {
-    const ex = await db.from('schedule_exceptions')
+      .eq('class_name', S.cls).gte('date', from).lte('date', to).limit(500),
+    db.from('schedule_exceptions')
       .select('day_of_week,original_subject,original_position,action,new_position')
-      .eq('class_name', S.cls).eq('week_start', ymd(S.monday));
-    S.scheduleExceptions = {};
-    if (!ex.error && ex.data) ex.data.forEach(function (r) {
-      if (!S.scheduleExceptions[r.day_of_week]) S.scheduleExceptions[r.day_of_week] = [];
-      S.scheduleExceptions[r.day_of_week].push(r);
-    });
-  } catch (e) { S.scheduleExceptions = {}; }
-  try { await loadAttachments(); } catch (e) { S.att = {}; }
+      .eq('class_name', S.cls).eq('week_start', from),
+    db.from('homework_attachments')
+      .select('id,date,subject,lesson_index,url,hash,file_name')
+      .eq('class_name', S.cls).gte('date', from).lte('date', to)
+      .order('created_at', { ascending: true }).limit(1000)
+  ]);
+  if (req !== weekReq) return;
+
+  if (rHw.error) {
+    if (cached) {
+      applyCache(cached);
+      showBanner('Нет связи с базой. Показана копия от ' + stamp(new Date(cached.t).toISOString()), 'warn');
+    } else {
+      S.rows = {}; S.att = {}; S.scheduleExceptions = {};
+      showBanner(humanError(rHw.error), 'err');
+    }
+    S.loading = false; render(); return;
+  }
+
+  const rows = {};
+  (rHw.data || []).forEach(function (r) { rows[slotKey(r.date, r.subject, r.lesson_index)] = r; });
+  const exc = {};
+  if (!rEx.error && rEx.data) rEx.data.forEach(function (r) {
+    if (!exc[r.day_of_week]) exc[r.day_of_week] = [];
+    exc[r.day_of_week].push(r);
+  });
+  const att = {};
+  if (!rAt.error && rAt.data) rAt.data.forEach(function (a) {
+    const k = slotKey(a.date, a.subject, a.lesson_index);
+    if (!att[k]) att[k] = [];
+    att[k].push(a);
+  });
+
+  S.rows = rows; S.att = att; S.scheduleExceptions = exc;
+  S.fetchedAt = Date.now();
+  hideBanner();
+  try { localStorage.setItem('hw_cache|' + wid, JSON.stringify({ t: Date.now(), rows: rows, att: att, exc: exc })); } catch (e) {}
   S.loading = false; render();
 }
 
