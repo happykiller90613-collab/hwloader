@@ -1068,7 +1068,7 @@ on('scheduleEditSave', 'click', async function () {
 if (confirmResolve) { toast('Сначала подтверди отмену урока в окне сверху', 'warn'); return; }
 const btn = this;
   btn.disabled = true; btn.textContent = 'Сохраняю…';
-  let nCancel = 0, nRestore = 0, nMove = 0;
+  let nCancel = 0, nRestore = 0, nMove = 0, nStuck = 0;
   try {
     for (const key in ED.cancelled) {
       const p = key.split('|'), day = +p[0], pos = +p[1], subject = ED.cancelled[key];
