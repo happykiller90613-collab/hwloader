@@ -334,21 +334,6 @@ function applyCache(c) {
   S.scheduleExceptions = c.exc || {};
   }
 
-async function loadAttachments() {
-  S.att = {};
-  const res = await db.from('homework_attachments')
-    .select('id,date,subject,lesson_index,url,hash,file_name')
-    .eq('class_name', S.cls)
-    .gte('date', ymd(S.monday)).lte('date', ymd(addDays(S.monday, 4)))
-    .order('created_at', { ascending: true }).limit(1000);
-  if (res.error || !res.data) return;
-  res.data.forEach(function (a) {
-    const k = slotKey(a.date, a.subject, a.lesson_index);
-    if (!S.att[k]) S.att[k] = [];
-    S.att[k].push(a);
-  });
-}
-
 async function loadWeek() {
   const req = ++weekReq;
   const wid = weekId();
