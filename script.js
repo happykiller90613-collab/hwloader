@@ -1261,3 +1261,29 @@ on('changesLogBtn', 'click', async function () {
     refreshUser(session).then(render);
   });
 })();
+function refreshCounters() {
+  const box = $('schedule');
+  if (!box) return;
+  let totalA = 0, totalD = 0, shown = 0;
+  const days = box.querySelectorAll('.day');
+  for (let i = 0; i < days.length; i++) {
+    shown++;
+    const a = days[i].querySelectorAll('[data-act="done"]').length;
+    const d = days[i].querySelectorAll('.hw-text.done').length;
+    totalA += a; totalD += d;
+    const badge = days[i].querySelector('[data-daycount]');
+    if (badge) badge.textContent = a ? d + '/' + a : '—';
+    const bar = days[i].querySelector('.progress > i');
+    if (bar) bar.style.width = (a ? Math.round(d / a * 100) : 0) + '%';
+  }
+  setText('stats', S.cls + ' · ' + shown + ' дн. · задано ' + totalA + ' · отмечено ' + totalD + '/' + totalA + (canEdit() ? ' · редактирование' : ' · чтение'));
+}
+
+function toggleDone(key, btn) {
+  const k = doneKey(key);
+  const was = localStorage.getItem(k) === '1';
+  if (was) localStorage.removeItem(k); else localStorage.setItem(k, '1');
+  if (S.onlyTodo) { render(); return; }
+  if (btn) btn.classList.toggle('done', !was);
+  refreshCounters();
+        }
