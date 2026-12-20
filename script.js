@@ -481,7 +481,8 @@ if (out !== lastHtml) {
   const days = box.querySelectorAll('.day');
   for (let n = 0; n < days.length; n++) days[n].style.setProperty('--d', (fresh ? n * 60 : 0) + 'ms');
   autogrowBatch(box.querySelectorAll('.ta'));
-}  setText('stats', S.cls + ' · ' + shownDays + ' дн. · задано ' + totalAssigned + ' · отмечено ' + totalDone + '/' + totalAssigned + (editable ? ' · редактирование' : ' · чтение'));
+}  
+  setText('stats', S.cls + ' · ' + shownDays + ' дн. · задано ' + totalAssigned + ' · отмечено ' + totalDone + '/' + totalAssigned + (editable ? ' · редактирование' : ' · чтение'));
   }
 async function removeStorage(url) {
   const p = pathFromUrl(url);
@@ -1265,7 +1266,7 @@ on('changesLogBtn', 'click', async function () {
     .then(function () { render(); loadWeek(); })
     .catch(function () { loadWeek(); });
   db.auth.onAuthStateChange(function (event, session) {
-    if (event === 'TOKEN_REFRESHED') return;
+    if (event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') return;
     refreshUser(session).then(render);
   });
 })();
