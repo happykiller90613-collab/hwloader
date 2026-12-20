@@ -471,10 +471,17 @@ return allAtt(kk).some(function (a) { return attName(a).toLowerCase().indexOf(q)
     html += '<section class="day' + (isToday ? ' today' : '') + '">' + head +
       (assigned.length && !editable ? '<div class="progress"><i style="width:' + pct + '%"></i></div>' : '') + body + '</section>';
   }
-  box.innerHTML = html || '<p class="empty">Ничего не найдено.</p>';
-  Array.prototype.forEach.call(box.querySelectorAll('.day'), function (el, n) { el.style.setProperty('--d', (n * 60) + 'ms'); });
+  const out = html || '<p class="empty">Ничего не найдено.</p>';
+const stampKey = S.cls + '|' + ymd(S.monday);
+if (out !== lastHtml) {
+  const fresh = stampKey !== lastStamp;
+  box.classList.toggle('noanim', !fresh);
+  box.innerHTML = out;
+  lastHtml = out; lastStamp = stampKey;
+  const days = box.querySelectorAll('.day');
+  for (let n = 0; n < days.length; n++) days[n].style.setProperty('--d', (fresh ? n * 60 : 0) + 'ms');
   autogrowBatch(box.querySelectorAll('.ta'));
-  setText('stats', S.cls + ' · ' + shownDays + ' дн. · задано ' + totalAssigned + ' · отмечено ' + totalDone + '/' + totalAssigned + (editable ? ' · редактирование' : ' · чтение'));
+}  setText('stats', S.cls + ' · ' + shownDays + ' дн. · задано ' + totalAssigned + ' · отмечено ' + totalDone + '/' + totalAssigned + (editable ? ' · редактирование' : ' · чтение'));
   }
 async function removeStorage(url) {
   const p = pathFromUrl(url);
