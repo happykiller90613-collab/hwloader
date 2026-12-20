@@ -325,6 +325,7 @@ function autogrow(t) {
   });
                           }
 let weekReq = 0;
+let lastHtml = '', lastStamp = '';
 
 function readCache(wid) { try { return JSON.parse(localStorage.getItem('hw_cache|' + wid) || 'null'); } catch (e) { return null; } }
 
