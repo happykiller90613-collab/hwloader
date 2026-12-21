@@ -1769,3 +1769,89 @@ function unlockScroll() {
   };
   lbClose = function () { if (!LB) return; close(); unlockScroll(); };
 })();
+async function backupExport() {
+  const btn = $('backupExportBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Собираю…'; }
+  try {
+    const [hw, at, ex] = await Promise.all([
+      db.from('homework').select('date,subject,lesson_index,content,media_url,media_hash,author_name,updated_at').eq('class_name', S.cls).limit(5000),
+      db.from('homework_attachments').select('date,subject,lesson_index,url,hash,file_name').eq('class_name', S.cls).limit(5000),
+      db.from('schedule_exceptions').select('week_start,day_of_week,original_subject,original_position,action,new_position').eq('class_name', S.cls).limit(5000)
+    ]);
+    if (hw.error) throw hw.error;
+    const data = {
+      app: 'HWloader', version: 1, class_name: S.cls, exported_at: new Date().toISOString(),
+      homework: hw.data || [], attachments: at.data || [], exceptions: ex.data || []
+    };
+    const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'HWbackup_' + CLASS_CODE[S.cls] + '_' + ymd(new Date()) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    toast('Копия: ' + data.homework.length + ' ДЗ, ' + data.attachments.length + ' файлов', 'success');
+  } catch (e) { toast(humanError(e), 'danger'); }
+  if (btn) { btn.disabled = false; btn.textContent = 'Скачать копию'; }
+}
+
+async function backupImport(file) {
+  if (!canEdit()) { toast('Нет прав', 'danger'); return; }
+  let data;
+  try { data = JSON.parse(await file.text()); } catch (e) { toast('Файл не читается как JSON', 'danger'); return; }
+  if (!data || data.app !== 'HWloader' || data.class_name !== S.cls) { toast('Копия другого класса или не HWloader', 'danger'); return; }
+  const nH = (data.homework || []).length, nA = (data.attachments || []).length;
+  if (!await askConfirm('Восстановить ' + nH + ' ДЗ и ' + nA + ' файлов? Записи с той же датой и предметом будут перезаписаны.')) return;
+  const st = uploadStatus();
+  let doneH = 0, doneA = 0;
+  try {
+    const rows = (data.homework || []).map(function (r) {
+      return { class_name: S.cls, date: r.date, subject: r.subject, lesson_index: r.lesson_index || 0,
+        content: r.content || '', media_url: r.media_url || null, media_hash: r.media_hash || null };
+    });
+    for (let i = 0; i < rows.length; i += 50) {
+      if (st.cancelled) break;
+      const chunk = rows.slice(i, i + 50);
+      st.set('ДЗ ' + Math.min(i + 50, rows.length) + '/' + rows.length);
+      const res = await db.from('homework').upsert(chunk, { onConflict: 'class_name,date,subject,lesson_index' });
+      if (res.error) throw res.error;
+      doneH += chunk.length;
+    }
+    const have = {};
+    const cur = await db.from('homework_attachments').select('hash').eq('class_name', S.cls).limit(5000);
+    (cur.data || []).forEach(function (r) { if (r.hash) have[r.hash] = 1; });
+    const atts = (data.attachments || []).filter(function (a) { return a.url && (!a.hash || !have[a.hash]); });
+    for (let i = 0; i < atts.length; i++) {
+      if (st.cancelled) break;
+      st.set('Файлы ' + (i + 1) + '/' + atts.length);
+      const a = atts[i];
+      const ins = await db.from('homework_attachments').insert({
+        class_name: S.cls, date: a.date, subject: a.subject, lesson_index: a.lesson_index || 0,
+        url: a.url, hash: a.hash || null, file_name: a.file_name || null, created_by: S.user ? S.user.id : null
+      });
+      if (!ins.error) doneA++;
+    }
+    st.done();
+    await loadWeek();
+    toast('Восстановлено: ' + doneH + ' ДЗ, ' + doneA + ' файлов', 'success');
+  } catch (e) { st.done(); toast(humanError(e), 'danger'); }
+}
+
+(function injectBackup() {
+  const modal = $('exportModal');
+  const card = modal && modal.querySelector('.modal-card');
+  if (!card || $('backupExportBtn')) return;
+  const sec = document.createElement('div');
+  sec.className = 'backup-row';
+  sec.innerHTML = '<div class="label">Резервная копия класса</div>' +
+    '<div class="backup-actions">' +
+    '<button type="button" class="btn btn-ghost btn-sm" id="backupExportBtn">Скачать копию</button>' +
+    '<span class="btn btn-ghost btn-sm file-label">Загрузить копию<input type="file" id="backupFile" accept=".json,application/json"></span>' +
+    '</div>';
+  card.appendChild(sec);
+  on('backupExportBtn', 'click', backupExport);
+  on('backupFile', 'change', async function (e) {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (f) await backupImport(f);
+  });
+})();
