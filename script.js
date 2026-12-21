@@ -1388,14 +1388,28 @@ async function compressImage(file) {
 
 function uploadStatus() {
   const box = $('toasts');
-  if (!box) return { set: function () {}, done: function () {} };
+  if (!box) return { cancelled: false, set: function () {}, done: function () {} };
   const el = document.createElement('div');
   el.className = 'up-status';
+  const txt = document.createElement('span');
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'undo-btn';
+  btn.textContent = 'Отменить';
+  el.appendChild(txt);
+  el.appendChild(btn);
   box.appendChild(el);
-  return {
-    set: function (t) { el.textContent = t; },
+  const st = {
+    cancelled: false,
+    set: function (t) { txt.textContent = t; },
     done: function () { el.remove(); }
   };
+  btn.addEventListener('click', function () {
+    st.cancelled = true;
+    btn.disabled = true;
+    btn.textContent = 'Отменяю…';
+  });
+  return st;
 }
 
 function cleanupStorage() {
