@@ -424,8 +424,7 @@ return allAtt(kk).some(function (a) { return attName(a).toLowerCase().indexOf(q)
     const isToday = ds === todayStr;
     let head = '<div class="day-head"><span class="day-name">' + DAYS[i] + '</span><span class="day-date">' + dmy(date) + '</span>';
     if (isToday) head += '<span class="badge today">сегодня</span>';
-    else if (ds === tomorrowStr) head += '<span class="badge soon">завтра</span>';
-    head += '<span class="spacer"></span><span class="badge" data-daycount="' + i + '">' + (assigned.length ? dayDone + '/' + assigned.length : '—') + '</span>';
+    else if (ds === tomorrowStr) head += '<span class="badge soon" title="' + esc(nextDayHint()) + '">' + esc(nextDayLabel()) + '</span>';    head += '<span class="spacer"></span><span class="badge" data-daycount="' + i + '">' + (assigned.length ? dayDone + '/' + assigned.length : '—') + '</span>';
     head += '<button class="day-menu-btn" data-act="daymenu" data-day="' + i + '" type="button" title="Действия с днём" aria-label="Действия с днём">' + ICO.dots + '</button></div>';
     let body = '';
     if (!visible.length) body = '<p class="empty">Уроков нет.</p>';
