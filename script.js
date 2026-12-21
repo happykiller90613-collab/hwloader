@@ -395,7 +395,7 @@ function render() {
   const editable = canEdit();
   const q = S.q.trim().toLowerCase();
   const todayStr = ymd(new Date());
-  const tomorrowStr = ymd(addDays(new Date(), 1));
+  const tomorrowStr = nextSchoolDay();
   setText('weekRange', dmy(S.monday) + ' — ' + dmy(addDays(S.monday, 4)) + '.' + addDays(S.monday, 4).getFullYear());
   if (S.loading) { lastHtml = ''; box.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>'; return; }
   let html = '', shownDays = 0, totalAssigned = 0, totalDone = 0;
