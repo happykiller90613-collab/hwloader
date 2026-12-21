@@ -1498,3 +1498,43 @@ async function shareDay(i) {
   }
   copyDay(i);
 }
+/* ================= ИКОНКИ ================= */
+function svgIcon(p, size) {
+  const s = size || 20;
+  return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+}
+const ICO = {
+  eye: svgIcon('<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>'),
+  eyeOff: svgIcon('<path d="M3 3l18 18"/><path d="M10.6 6.1A9.6 9.6 0 0112 6c6.4 0 10 6 10 6a17 17 0 01-3.3 3.9M6.3 8.2A16.6 16.6 0 002 12s3.6 6.5 10 6.5c1.3 0 2.5-.2 3.6-.6"/><path d="M9.6 9.9a3 3 0 004.3 4.2"/>'),
+  calendar: svgIcon('<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+  history: svgIcon('<path d="M3.5 12a8.5 8.5 0 103-6.5"/><path d="M3 4v4h4"/><path d="M12 8v4.5l3 1.8"/>'),
+  download: svgIcon('<path d="M12 3v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 19h16"/>'),
+  dots: svgIcon('<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>', 16),
+  copy: svgIcon('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/>', 17),
+  share: svgIcon('<path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/>', 17),
+  checkAll: svgIcon('<path d="M2 13l4 4L14 9"/><path d="M9 15l2 2 9-9"/>', 17)
+};
+
+function paintToolbar() {
+  const items = [
+    ['onlyTodoBtn', S.onlyTodo ? ICO.eyeOff : ICO.eye, S.onlyTodo ? 'Показать все' : 'Скрыть выполненные'],
+    ['scheduleEditBtn', ICO.calendar, 'Редактировать расписание'],
+    ['changesLogBtn', ICO.history, 'История изменений'],
+    ['exportBtn', ICO.download, 'Экспорт ДЗ']
+  ];
+  items.forEach(function (m) {
+    const b = $(m[0]);
+    if (!b) return;
+    if (b.dataset.ico !== m[2]) { b.innerHTML = m[1]; b.dataset.ico = m[2]; }
+    b.title = m[2];
+    b.setAttribute('aria-label', m[2]);
+    b.classList.add('ico');
+  });
+  const t = $('onlyTodoBtn'); if (t) t.classList.toggle('on', S.onlyTodo);
+  const ed = $('scheduleEditBtn'); if (ed) ed.classList.toggle('hidden', !canEdit());
+}
+
+(function () {
+  const core = render;
+  render = function () { core(); paintToolbar(); };
+})();
