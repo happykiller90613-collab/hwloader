@@ -1296,3 +1296,74 @@ function toggleDone(key, btn) {
   if (btn) btn.classList.toggle('done', !was);
   refreshCounters();
         }
+/* ================= СЖАТИЕ ФОТО ================= */
+const IMG_EXT = { jpg:1, jpeg:1, png:1, webp:1 };
+const IMG_MAX_SIDE = 1600;
+const IMG_QUALITY = 0.82;
+const IMG_RAW_LIMIT = 20 * 1024 * 1024;
+
+async function compressImage(file) {
+  const ext = String(file.name.split('.').pop() || '').toLowerCase();
+  if (!IMG_EXT[ext]) return file;
+  if (file.size < 180 * 1024) return file;
+  let bmp = null;
+  try {
+    if (typeof createImageBitmap === 'function') {
+      bmp = await createImageBitmap(file);
+    } else {
+      bmp = await new Promise(function (res, rej) {
+        const u = URL.createObjectURL(file);
+        const im = new Image();
+        im.onload = function () { URL.revokeObjectURL(u); res(im); };
+        im.onerror = function () { URL.revokeObjectURL(u); rej(new Error('decode')); };
+        im.src = u;
+      });
+    }
+    const w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight;
+    if (!w || !h) return file;
+    const k = Math.min(1, IMG_MAX_SIDE / Math.max(w, h));
+    const cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
+    const cv = document.createElement('canvas');
+    cv.width = cw; cv.height = ch;
+    cv.getContext('2d').drawImage(bmp, 0, 0, cw, ch);
+    if (bmp.close) bmp.close();
+    const blob = await new Promise(function (res) { cv.toBlob(res, 'image/webp', IMG_QUALITY); });
+    if (!blob || blob.size >= file.size) return file;
+    const base = file.name.replace(/\.[^.]+$/, '');
+    return new File([blob], base + '.webp', { type: 'image/webp', lastModified: Date.now() });
+  } catch (e) {
+    if (bmp && bmp.close) { try { bmp.close(); } catch (e2) {} }
+    return file;
+  }
+}
+
+function uploadStatus() {
+  const box = $('toasts');
+  if (!box) return { set: function () {}, done: function () {} };
+  const el = document.createElement('div');
+  el.className = 'up-status';
+  box.appendChild(el);
+  return {
+    set: function (t) { el.textContent = t; },
+    done: function () { el.remove(); }
+  };
+}
+
+function cleanupStorage() {
+  const now = Date.now(), day = 86400000, drop = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (!k) continue;
+    let limit = 0;
+    if (k.indexOf('hw_cache|') === 0) limit = 21;
+    else if (k.indexOf('hw_draft|') === 0) limit = 14;
+    else if (k.indexOf('hw_done|') === 0) limit = 45;
+    if (!limit) continue;
+    const ds = k.split('|')[2];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(ds || '')) continue;
+    const t = parseYmd(ds).getTime();
+    if (isFinite(t) && now - t > limit * day) drop.push(k);
+  }
+  drop.forEach(function (k) { localStorage.removeItem(k); });
+}
+cleanupStorage();
