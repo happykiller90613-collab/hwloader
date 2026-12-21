@@ -1604,3 +1604,44 @@ function nextSchoolDay() {
   if (wd === 6) return ymd(addDays(now, 2));
   return ymd(addDays(now, 1));
 }
+function injectSettingsToggles() {
+  const dd = $('settingsDropdown');
+  if (!dd || $('hideAuthorsChk')) return;
+  const sec = document.createElement('div');
+  sec.className = 'dropdown-section';
+  sec.innerHTML = '<label class="chk"><input type="checkbox" id="hideAuthorsChk"><span>Скрыть авторов</span></label>';
+  dd.appendChild(sec);
+  $('hideAuthorsChk').checked = !!S.hideAuthors;
+  on('hideAuthorsChk', 'change', function (e) {
+    S.hideAuthors = e.target.checked;
+    saveSettingsToStorage();
+    render();
+  });
+}
+
+function injectPasswordEye() {
+  const pw = $('loginPassword');
+  if (!pw || $('pwEye')) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'pwd-wrap';
+  pw.parentNode.insertBefore(wrap, pw);
+  wrap.appendChild(pw);
+  const b = document.createElement('button');
+  b.type = 'button'; b.id = 'pwEye'; b.className = 'pwd-eye';
+  b.innerHTML = ICO.eye;
+  b.title = 'Показать пароль';
+  b.setAttribute('aria-label', b.title);
+  wrap.appendChild(b);
+  b.addEventListener('click', function () {
+    const show = pw.type === 'password';
+    pw.type = show ? 'text' : 'password';
+    b.innerHTML = show ? ICO.eyeOff : ICO.eye;
+    b.title = show ? 'Скрыть пароль' : 'Показать пароль';
+    b.setAttribute('aria-label', b.title);
+    pw.focus();
+  });
+}
+
+injectSettingsToggles();
+injectPasswordEye();
+paintToolbar();
