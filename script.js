@@ -1536,3 +1536,71 @@ function paintToolbar() {
   const core = render;
   render = function () { core(); paintToolbar(); };
 })();
+/* ================= МЕНЮ ДНЯ ================= */
+let dayMenuEl = null;
+function closeDayMenu() { if (dayMenuEl) { dayMenuEl.remove(); dayMenuEl = null; } }
+
+function markDayDone(i) {
+  const ds = ymd(addDays(S.monday, i));
+  const keys = filterSlotsByGroup(daySlots(i + 1))
+    .map(function (s) { return slotKey(ds, s.subject, s.idx); })
+    .filter(hasHw);
+  if (!keys.length) { toast('В этот день ничего не задано', 'warn'); return; }
+  const all = keys.every(function (k) { return localStorage.getItem(doneKey(k)) === '1'; });
+  keys.forEach(function (k) {
+    if (all) localStorage.removeItem(doneKey(k)); else localStorage.setItem(doneKey(k), '1');
+  });
+  render();
+  toast(all ? 'Отметки сняты' : 'Отмечено: ' + keys.length, 'success');
+}
+
+function openDayMenu(btn, day) {
+  closeDayMenu();
+  const m = document.createElement('div');
+  m.className = 'day-menu';
+  m.innerHTML =
+    '<button type="button" data-dm="copy">' + ICO.copy + '<span>Копировать</span></button>' +
+    '<button type="button" data-dm="share">' + ICO.share + '<span>Поделиться</span></button>' +
+    '<div class="dm-sep"></div>' +
+    '<button type="button" data-dm="done">' + ICO.checkAll + '<span>Отметить весь день</span></button>';
+  document.body.appendChild(m);
+  const r = btn.getBoundingClientRect();
+  const w = m.offsetWidth, h = m.offsetHeight;
+  let left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8);
+  let top = r.bottom + 6;
+  if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+  m.style.left = left + 'px';
+  m.style.top = top + 'px';
+  dayMenuEl = m;
+  m.addEventListener('click', function (e) {
+    const b = e.target.closest('[data-dm]');
+    if (!b) return;
+    const a = b.dataset.dm;
+    closeDayMenu();
+    if (a === 'copy') copyDay(day);
+    else if (a === 'share') shareDay(day);
+    else markDayDone(day);
+  });
+}
+
+on('schedule', 'click', function (e) {
+  const b = e.target.closest('[data-act="daymenu"]');
+  if (!b) return;
+  e.stopPropagation();
+  openDayMenu(b, parseInt(b.dataset.day, 10));
+});
+document.addEventListener('click', function (e) {
+  if (dayMenuEl && !e.target.closest('.day-menu') && !e.target.closest('[data-act="daymenu"]')) closeDayMenu();
+});
+window.addEventListener('scroll', closeDayMenu, true);
+window.addEventListener('resize', closeDayMenu);
+function currentMonday() {
+  const now = new Date(), wd = now.getDay();
+  return (wd === 6 || wd === 0) ? addDays(mondayOf(now), 7) : mondayOf(now);
+}
+function nextSchoolDay() {
+  const now = new Date(), wd = now.getDay();
+  if (wd === 5) return ymd(addDays(now, 3));
+  if (wd === 6) return ymd(addDays(now, 2));
+  return ymd(addDays(now, 1));
+}
