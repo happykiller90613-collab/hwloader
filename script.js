@@ -1645,3 +1645,19 @@ function injectPasswordEye() {
 injectSettingsToggles();
 injectPasswordEye();
 paintToolbar();
+function nextSchoolDate() {
+  const now = new Date(), wd = now.getDay();
+  if (wd === 5) return addDays(now, 3);
+  if (wd === 6) return addDays(now, 2);
+  return addDays(now, 1);
+}
+function nextDayLabel() {
+  const now = new Date();
+  return ymd(nextSchoolDate()) === ymd(addDays(now, 1)) ? 'завтра' : 'след. учебный день';
+}
+function nextDayHint() {
+  const now = new Date();
+  return ymd(nextSchoolDate()) === ymd(addDays(now, 1))
+    ? 'Завтра'
+    : 'Следующий учебный день — ' + dmyFull(nextSchoolDate());
+}
