@@ -623,6 +623,7 @@ on('schedule', 'click', function (e) {
     localStorage.removeItem(draftKey(key));
     render(); toast('Черновик сброшен', 'warn');
   } else if (act === 'copyday') copyDay(parseInt(el.dataset.day, 10));
+else if (act === 'shareday') shareDay(parseInt(el.dataset.day, 10));
 });
 on('schedule', 'input', function (e) {
   if (!e.target.matches('textarea')) return;
