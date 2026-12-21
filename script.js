@@ -572,20 +572,62 @@ async function uploadAttachments(key, files) {
   }
 }
 
-async function deleteAttachment(key, id, legacy) {
-  if (legacy) { await deleteFile(key); return; }
-  if (!await askConfirm('Удалить этот файл? Текст ДЗ останется.')) return;
-  const a = attOf(key).filter(function (x) { return x.id === id; })[0];
-  if (!a) return;
-  const del = await db.from('homework_attachments').delete().eq('id', id);
-  if (del.error) { toast(humanError(del.error), 'danger'); return; }
-  await removeStorage(a.url);
-  S.att[key] = attOf(key).filter(function (x) { return x.id !== id; });
-  render(); toast('Файл удалён', 'success');
-  const pp = keyParts(key);
-  await logHw('hw_file_delete', pp.subject, pp.date, pp.idx, attName(a));
+function undoToast(msg, onUndo, ms, onExpire) {
+  const box = $('toasts');
+  if (!box) { onExpire(); return; }
+  const t = document.createElement('div');
+  t.className = 'toast warn undo-toast';
+  const span = document.createElement('span');
+  span.textContent = msg;
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'undo-btn'; btn.textContent = 'Вернуть';
+  t.appendChild(span); t.appendChild(btn);
+  box.appendChild(t);
+  let done = false;
+  function finish(undone) {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    t.classList.add('out');
+    setTimeout(function () { t.remove(); }, 320);
+    if (undone) onUndo(); else onExpire();
+  }
+  const timer = setTimeout(function () { finish(false); }, ms);
+  btn.addEventListener('click', function () { finish(true); });
 }
 
+async function deleteAttachment(key, id, legacy) {
+  if (legacy) { await deleteFile(key); return; }
+  const list = attOf(key);
+  let at = -1;
+  for (let i = 0; i < list.length; i++) if (list[i].id === id) { at = i; break; }
+  if (at < 0) return;
+  const a = list[at];
+  S.att[key] = list.filter(function (x) { return x.id !== id; });
+  render();
+  let undone = false;
+  undoToast('Удалён: ' + attName(a), function () {
+    undone = true;
+    const cur = attOf(key).slice();
+    cur.splice(Math.min(at, cur.length), 0, a);
+    S.att[key] = cur;
+    render();
+    toast('Файл возвращён', 'success');
+  }, 6000, async function () {
+    if (undone) return;
+    const del = await db.from('homework_attachments').delete().eq('id', id);
+    if (del.error) {
+      const cur = attOf(key).slice();
+      cur.splice(Math.min(at, cur.length), 0, a);
+      S.att[key] = cur; render();
+      toast(humanError(del.error), 'danger');
+      return;
+    }
+    await removeStorage(a.url);
+    const pp = keyParts(key);
+    await logHw('hw_file_delete', pp.subject, pp.date, pp.idx, attName(a));
+  });
+}
 function dayText(i) {
   const date = addDays(S.monday, i), ds = ymd(date);
   let t = DAYS[i] + ', ' + dmyFull(date) + '\n';
