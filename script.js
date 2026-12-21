@@ -711,8 +711,6 @@ on('todayBtn', 'click', function () { S.monday = mondayOf(new Date()); loadWeek(
 on('refreshBtn', 'click', function () { loadWeek(); toast('Обновляю…', 'warn'); });
 on('onlyTodoBtn', 'click', function () {
   S.onlyTodo = !S.onlyTodo;
-  this.classList.toggle('on', S.onlyTodo);
-  this.textContent = S.onlyTodo ? 'Показать все' : 'Скрыть выполненные';
   render();
 });
 on('classSelect', 'change', function (e) {
