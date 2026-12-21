@@ -1390,15 +1390,25 @@ function lbPaint() {
   if (!LB) return;
   const it = LB.list[LB.i];
   const im = LB.wrap.querySelector('.lb-img');
+  const spin = LB.wrap.querySelector('.lb-spin');
+  LB.zoom = false;
   im.style.transform = 'none';
   im.classList.remove('zoom');
+  if (spin) spin.classList.remove('hidden');
+  im.onload = function () { if (spin) spin.classList.add('hidden'); };
+  im.onerror = function () { if (spin) spin.classList.add('hidden'); toast('Фото не загрузилось', 'danger'); };
   im.src = it.url;
+  if (im.complete && im.naturalWidth && spin) spin.classList.add('hidden');
   LB.wrap.querySelector('.lb-name').textContent = it.name;
   LB.wrap.querySelector('.lb-count').textContent = (LB.i + 1) + ' / ' + LB.list.length;
   LB.wrap.querySelector('[data-lb="open"]').href = it.url;
   const many = LB.list.length > 1 ? '' : 'none';
   LB.wrap.querySelector('.lb-prev').style.display = many;
   LB.wrap.querySelector('.lb-next').style.display = many;
+  [LB.i + 1, LB.i - 1].forEach(function (n) {
+    const j = (n + LB.list.length) % LB.list.length;
+    if (LB.list[j] && LB.list[j].url !== it.url) { const p = new Image(); p.src = LB.list[j].url; }
+  });
 }
 function lbZoom(on) {
   if (!LB) return;
