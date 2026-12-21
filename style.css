@@ -315,3 +315,18 @@ body{background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden;
 .chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--txt);cursor:pointer;user-select:none}
 .chk input{width:16px;height:16px;accent-color:var(--green);cursor:pointer}
 .badge.soon { white-space: nowrap; }
+.lb-spin{position:absolute;top:50%;left:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid rgba(147,163,196,.25);border-top-color:var(--cyan);animation:lbspin .8s linear infinite;pointer-events:none}
+@keyframes lbspin{to{transform:rotate(360deg)}}
+.undo-toast{display:flex;align-items:center;gap:10px}
+.undo-toast span{flex:1}
+.undo-btn{border:1px solid var(--line);background:var(--surf);color:var(--cyan);border-radius:8px;padding:5px 10px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.undo-btn:hover{border-color:var(--cyan)}
+.undo-btn:disabled{opacity:.5;cursor:default}
+.up-status{display:flex;align-items:center;gap:10px}
+.up-status span{flex:1}
+.backup-row{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.backup-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.modal-card{max-height:86vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--green) var(--surf2)}
+.modal-card::-webkit-scrollbar{width:10px}
+.modal-card::-webkit-scrollbar-track{background:var(--surf2);border-radius:8px}
+.modal-card::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--green),var(--cyan));border-radius:8px;border:2px solid var(--surf2)}
