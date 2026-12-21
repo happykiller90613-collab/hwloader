@@ -1320,8 +1320,7 @@ async function compressImage(file) {
   let bmp = null;
   try {
     if (typeof createImageBitmap === 'function') {
-      bmp = await createImageBitmap(file);
-    } else {
+      bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });    } else {
       bmp = await new Promise(function (res, rej) {
         const u = URL.createObjectURL(file);
         const im = new Image();
