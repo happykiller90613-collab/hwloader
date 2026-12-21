@@ -314,3 +314,4 @@ body{background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden;
 .pwd-eye svg{width:18px;height:18px}
 .chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--txt);cursor:pointer;user-select:none}
 .chk input{width:16px;height:16px;accent-color:var(--green);cursor:pointer}
+.badge.soon { white-space: nowrap; }
