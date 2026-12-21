@@ -532,24 +532,33 @@ async function deleteFile(key) {
 
 async function uploadAttachments(key, files) {
   if (!canEdit()) { toast('Нет прав', 'danger'); return; }
+  const MAX_BATCH = 10;
+  let batch = files;
+  if (files.length > MAX_BATCH) {
+    batch = files.slice(0, MAX_BATCH);
+    toast('За раз не больше ' + MAX_BATCH + ' файлов — остальные выбери повторно', 'warn');
+  }
   const p = keyParts(key);
   const st = uploadStatus();
   let ok = 0, saved = 0;
-  for (let i = 0; i < files.length; i++) {
-    const raw = files[i];
-    const label = (i + 1) + '/' + files.length;
+  for (let i = 0; i < batch.length; i++) {
+    if (st.cancelled) break;
+    const raw = batch[i];
+    const label = (i + 1) + '/' + batch.length;
     const rawExt = String(raw.name.split('.').pop() || '').toLowerCase();
     if (!EXT_MIME[rawExt]) { toast('Пропущен ' + raw.name + ': формат', 'warn'); continue; }
     if (!IMG_EXT[rawExt] && raw.size > MAX_FILE) { toast('Пропущен ' + raw.name + ': больше 10 МБ', 'warn'); continue; }
     if (IMG_EXT[rawExt] && raw.size > IMG_RAW_LIMIT) { toast('Пропущен ' + raw.name + ': больше 20 МБ', 'warn'); continue; }
-    st.set('Сжимаю ' + label + ' · ' + raw.name.slice(0, 22));
+    st.set('Сжимаю ' + label + ' · ' + raw.name.slice(0, 20));
     const f = await compressImage(raw);
     saved += Math.max(0, raw.size - f.size);
     if (f.size > MAX_FILE) { toast('Пропущен ' + raw.name + ': даже после сжатия больше 10 МБ', 'warn'); continue; }
+    if (st.cancelled) break;
     const ext = String(f.name.split('.').pop() || '').toLowerCase();
     st.set('Проверяю ' + label);
     const hash = await sha256(f);
     if (hash && attOf(key).some(function (a) { return a.hash === hash; })) { toast('Уже прикреплён: ' + raw.name, 'warn'); continue; }
+    if (st.cancelled) break;
     st.set('Загружаю ' + label + ' · ' + Math.round(f.size / 1024) + ' КБ');
     const path = CLASS_CODE[S.cls] + '/' + p.date + '_' + p.idx + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + ext;
     const up = await db.storage.from(BUCKET).upload(path, f, { contentType: EXT_MIME[ext], cacheControl: '3600', upsert: false });
@@ -569,6 +578,8 @@ async function uploadAttachments(key, files) {
   if (ok) {
     toast('Прикреплено: ' + ok + (saved > 102400 ? ' · сэкономлено ' + (saved / 1048576).toFixed(1) + ' МБ' : ''), 'success');
     await logHw('hw_save', p.subject, p.date, p.idx, 'Файлов добавлено: ' + ok);
+  } else if (st.cancelled) {
+    toast('Загрузка отменена', 'warn');
   }
 }
 
