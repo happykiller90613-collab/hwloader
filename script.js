@@ -425,7 +425,7 @@ return allAtt(kk).some(function (a) { return attName(a).toLowerCase().indexOf(q)
     if (isToday) head += '<span class="badge today">сегодня</span>';
     else if (ds === tomorrowStr) head += '<span class="badge soon">завтра</span>';
     head += '<span class="spacer"></span><span class="badge" data-daycount="' + i + '">' + (assigned.length ? dayDone + '/' + assigned.length : '—') + '</span>';
-    head += '<button class="btn btn-ghost btn-sm" data-act="copyday" data-day="' + i + '" type="button">Копировать</button>' + '<button class="btn btn-ghost btn-sm" data-act="shareday" data-day="' + i + '" type="button">Поделиться</button></div>';
+    head += '<button class="day-menu-btn" data-act="daymenu" data-day="' + i + '" type="button" title="Действия с днём" aria-label="Действия с днём">' + ICO.dots + '</button></div>';
     let body = '';
     if (!visible.length) body = '<p class="empty">Уроков нет.</p>';
     else if (!slots.length) body = '<p class="empty">Всё выполнено или ничего не найдено.</p>';
