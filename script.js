@@ -462,8 +462,7 @@ return allAtt(kk).some(function (a) { return attName(a).toLowerCase().indexOf(q)
             if (isImg(a.url)) body += '<img class="thumb" src="' + esc(a.url) + '" alt="ДЗ" loading="lazy"><a class="file-btn" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">Открыть ' + esc(attName(a)) + '</a>';
             else body += '<a class="file-btn" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">Скачать ' + esc(attName(a)) + '</a>';
           });
-          if (r && r.author_name) body += '<div class="meta">Добавил(а): ' + esc(r.author_name) + (r.updated_at ? ' · ' + stamp(r.updated_at) : '') + '</div>';
-        }
+          if (r && r.author_name && !S.hideAuthors) body += '<div class="meta">Добавил(а): ' + esc(r.author_name) + (r.updated_at ? ' · ' + stamp(r.updated_at) : '') + '</div>';        }
         body += '</li>';
       });
       body += '</ul>';
