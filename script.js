@@ -247,7 +247,6 @@ document.addEventListener('keydown', function (e) {
     if (m && !m.classList.contains('hidden')) { closeModal(ids[i]); return; }
   }
 });
-
 function loadSettings() {
   const saved = localStorage.getItem('hw_settings');
   if (saved) {
@@ -256,13 +255,15 @@ function loadSettings() {
       S.englishGroup = s.englishGroup || null;
       S.informaticsGroup = s.informaticsGroup || null;
       S.theme = s.theme || 'dark';
+      S.hideAuthors = !!s.hideAuthors;
     } catch (e) {}
   }
   applyTheme();
 }
 function saveSettingsToStorage() {
   localStorage.setItem('hw_settings', JSON.stringify({
-    englishGroup: S.englishGroup, informaticsGroup: S.informaticsGroup, theme: S.theme
+    englishGroup: S.englishGroup, informaticsGroup: S.informaticsGroup,
+    theme: S.theme, hideAuthors: !!S.hideAuthors
   }));
 }
 async function saveSettingsToDB() {
