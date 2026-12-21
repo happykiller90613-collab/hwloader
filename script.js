@@ -1377,3 +1377,124 @@ function cleanupStorage() {
   drop.forEach(function (k) { localStorage.removeItem(k); });
 }
 cleanupStorage();
+/* ================= ПРОСМОТР ФОТО ================= */
+let LB = null;
+function lbCollect(row) {
+  const out = [];
+  Array.prototype.forEach.call(row.querySelectorAll('.thumb, .file-btn, .file-chip a'), function (n) {
+    const u = n.getAttribute('src') || n.getAttribute('href') || '';
+    if (!isImg(u)) return;
+    if (out.some(function (x) { return x.url === u; })) return;
+    out.push({ url: u, name: (n.textContent || '').replace(/^(Открыть|Скачать)\s*/, '').trim() || 'фото' });
+  });
+  return out;
+}
+function lbPaint() {
+  if (!LB) return;
+  const it = LB.list[LB.i];
+  const im = LB.wrap.querySelector('.lb-img');
+  im.style.transform = 'none';
+  im.classList.remove('zoom');
+  im.src = it.url;
+  LB.wrap.querySelector('.lb-name').textContent = it.name;
+  LB.wrap.querySelector('.lb-count').textContent = (LB.i + 1) + ' / ' + LB.list.length;
+  LB.wrap.querySelector('[data-lb="open"]').href = it.url;
+  const many = LB.list.length > 1 ? '' : 'none';
+  LB.wrap.querySelector('.lb-prev').style.display = many;
+  LB.wrap.querySelector('.lb-next').style.display = many;
+}
+function lbZoom(on) {
+  if (!LB) return;
+  LB.zoom = on;
+  const im = LB.wrap.querySelector('.lb-img');
+  im.classList.toggle('zoom', on);
+  im.style.transform = on ? 'scale(2)' : 'none';
+}
+function lbStep(d) {
+  if (!LB) return;
+  LB.i = (LB.i + d + LB.list.length) % LB.list.length;
+  LB.zoom = false;
+  lbPaint();
+}
+function lbKeys(e) {
+  if (!LB) return;
+  if (e.key === 'Escape') lbClose();
+  else if (e.key === 'ArrowLeft') lbStep(-1);
+  else if (e.key === 'ArrowRight') lbStep(1);
+}
+function lbClose() {
+  if (!LB) return;
+  LB.wrap.remove();
+  LB = null;
+  document.removeEventListener('keydown', lbKeys);
+}
+function lbOpen(list, index) {
+  if (!list.length) return;
+  lbClose();
+  const wrap = document.createElement('div');
+  wrap.className = 'lb';
+  wrap.innerHTML = '<div class="lb-bar"><span class="lb-name"></span><span class="lb-count"></span>' +
+    '<button class="lb-btn" data-lb="zoom" type="button" title="Масштаб">⤢</button>' +
+    '<a class="lb-btn" data-lb="open" target="_blank" rel="noopener noreferrer" title="Оригинал">↗</a>' +
+    '<button class="lb-btn" data-lb="close" type="button" title="Закрыть">×</button></div>' +
+    '<div class="lb-stage"><img class="lb-img" alt="ДЗ">' +
+    '<button class="lb-nav lb-prev" data-lb="prev" type="button">‹</button>' +
+    '<button class="lb-nav lb-next" data-lb="next" type="button">›</button></div>' +
+    '<div class="lb-foot">Свайп — листать · двойной тап — масштаб</div>';
+  document.body.appendChild(wrap);
+  LB = { wrap: wrap, list: list, i: index, zoom: false, drag: false, sx: 0, sy: 0, t0: 0, last: 0 };
+  lbPaint();
+  wrap.addEventListener('click', function (e) {
+    const b = e.target.closest('[data-lb]');
+    if (!b) return;
+    const a = b.dataset.lb;
+    if (a === 'close') lbClose();
+    else if (a === 'prev') lbStep(-1);
+    else if (a === 'next') lbStep(1);
+    else if (a === 'zoom') lbZoom(!LB.zoom);
+  });
+  const stage = wrap.querySelector('.lb-stage');
+  stage.addEventListener('pointerdown', function (e) {
+    if (!LB) return;
+    LB.drag = true; LB.sx = e.clientX; LB.sy = e.clientY; LB.t0 = Date.now();
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (!LB || !LB.drag || !LB.zoom) return;
+    LB.wrap.querySelector('.lb-img').style.transform =
+      'scale(2) translate(' + (e.clientX - LB.sx) / 2 + 'px,' + (e.clientY - LB.sy) / 2 + 'px)';
+  });
+  stage.addEventListener('pointerup', function (e) {
+    if (!LB || !LB.drag) return;
+    LB.drag = false;
+    const dx = e.clientX - LB.sx, dy = e.clientY - LB.sy;
+    if (!LB.zoom && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { lbStep(dx < 0 ? 1 : -1); return; }
+    if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && Date.now() - LB.t0 < 300) {
+      if (LB.last && Date.now() - LB.last < 320) { lbZoom(!LB.zoom); LB.last = 0; }
+      else LB.last = Date.now();
+    }
+  });
+  stage.addEventListener('pointercancel', function () { if (LB) LB.drag = false; });
+  document.addEventListener('keydown', lbKeys);
+}
+on('schedule', 'click', function (e) {
+  const n = e.target.closest('.thumb, .file-btn, .file-chip a');
+  if (!n) return;
+  const u = n.getAttribute('src') || n.getAttribute('href') || '';
+  if (!isImg(u)) return;
+  const row = n.closest('.row');
+  if (!row) return;
+  e.preventDefault();
+  const list = lbCollect(row);
+  let idx = 0;
+  for (let i = 0; i < list.length; i++) if (list[i].url === u) { idx = i; break; }
+  lbOpen(list, idx);
+});
+
+async function shareDay(i) {
+  const text = dayText(i);
+  if (navigator.share) {
+    try { await navigator.share({ title: 'ДЗ · ' + S.cls, text: text }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  copyDay(i);
+}
