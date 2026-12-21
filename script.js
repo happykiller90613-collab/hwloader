@@ -707,7 +707,7 @@ on('searchClear', 'click', function () {
 });
 on('prevWeek', 'click', function () { S.monday = addDays(S.monday, -7); loadWeek(); });
 on('nextWeek', 'click', function () { S.monday = addDays(S.monday, 7); loadWeek(); });
-on('todayBtn', 'click', function () { S.monday = mondayOf(new Date()); loadWeek(); });
+on('todayBtn', 'click', function () { S.monday = currentMonday(); loadWeek(); });
 on('refreshBtn', 'click', function () { loadWeek(); toast('Обновляю…', 'warn'); });
 on('onlyTodoBtn', 'click', function () {
   S.onlyTodo = !S.onlyTodo;
@@ -1265,7 +1265,7 @@ on('changesLogBtn', 'click', async function () {
     S.cls = CLASSES.indexOf(saved) >= 0 ? saved : '9Д';
     sel.value = S.cls;
   }
-  S.monday = mondayOf(new Date());
+  S.monday = currentMonday();
   loadSettings();
   updateSettingsUI();
   paintAuth();
