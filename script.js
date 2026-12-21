@@ -468,8 +468,8 @@ return allAtt(kk).some(function (a) { return attName(a).toLowerCase().indexOf(q)
       body += '</ul>';
     }
     const pct = assigned.length ? Math.round(dayDone / assigned.length * 100) : 0;
-    html += '<section class="day' + (isToday ? ' today' : '') + '">' + head +
-      (assigned.length && !editable ? '<div class="progress"><i style="width:' + pct + '%"></i></div>' : '') + body + '</section>';
+    html += '<section class="day' + (isToday ? ' today' : (ds === tomorrowStr ? ' soon' : '')) + '">' + head +
+(assigned.length && !editable ? '<div class="progress"><i style="width:' + pct + '%"></i></div>' : '') + body + '</section>';
   }
   const out = html || '<p class="empty">Ничего не найдено.</p>';
 const stampKey = S.cls + '|' + ymd(S.monday);
