@@ -1166,12 +1166,8 @@ const btn = this;
         original_subject: subject, original_position: pos, action: 'cancel', created_by: S.user.id
       });
       if (ins.error) throw ins.error;
-      let idxs = [0, 1];
-      if (GROUP_SUBJECTS.indexOf(subject) < 0) {
-        const all = buildSlots(ED.days[day], function () { return false; });
-        const mine = all.filter(function (s) { return s.pos === pos; });
-        idxs = mine.length ? [mine[0].idx] : [0];
-      }
+      const eit = ED.days[day].filter(function (x) { return x.pos === pos; })[0];
+      const idxs = (eit && eit.idxs && eit.idxs.length) ? eit.idxs : [0];
       let moved = false;
 for (let i = 0; i < idxs.length; i++) {
 const from = ymd(addDays(S.monday, day - 1));
