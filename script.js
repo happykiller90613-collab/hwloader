@@ -315,9 +315,10 @@ function paintAuth() {
     }
     if (btn) { btn.textContent = 'Выйти'; btn.className = 'btn btn-ghost'; }
   } else {
-    if (chip) chip.className = 'chip hidden';
-    if (btn) { btn.textContent = 'Войти'; btn.className = 'btn btn-primary'; }
-  }
+if (chip) chip.className = 'chip hidden';
+if (btn) { btn.textContent = 'Войти'; btn.className = 'btn btn-primary'; }
+}
+injectAdminTools();
 }
 function autogrowBatch(list) {
   const els = Array.prototype.slice.call(list || []);
