@@ -1556,43 +1556,68 @@ function lbOpen(list, index) {
     '<button class="lb-btn" data-lb="zoom" type="button" title="Масштаб">⤢</button>' +
     '<a class="lb-btn" data-lb="open" target="_blank" rel="noopener noreferrer" title="Оригинал">↗</a>' +
     '<button class="lb-btn" data-lb="close" type="button" title="Закрыть">×</button></div>' +
-    '<div class="lb-stage"><img class="lb-img" alt="ДЗ">' +
+    '<div class="lb-stage"><img class="lb-img" alt="ДЗ" decoding="async">' +
+    '<div class="lb-spin hidden"></div>' +
     '<button class="lb-nav lb-prev" data-lb="prev" type="button">‹</button>' +
     '<button class="lb-nav lb-next" data-lb="next" type="button">›</button></div>' +
     '<div class="lb-foot">Свайп — листать · двойной тап — масштаб</div>';
   document.body.appendChild(wrap);
-  LB = { wrap: wrap, list: list, i: index, zoom: false, drag: false, sx: 0, sy: 0, t0: 0, last: 0 };
+  LB = {
+    wrap: wrap, list: list, i: index, token: 0, raf: 0,
+    zoom: false, scale: 1, px: 0, py: 0, dx: 0,
+    drag: false, moved: false, sx: 0, sy: 0, bx: 0, by: 0, t0: 0, last: 0
+  };
   lbPaint();
   wrap.addEventListener('click', function (e) {
+    if (LB && LB.moved) { LB.moved = false; return; }
     const b = e.target.closest('[data-lb]');
-    if (!b) return;
-    const a = b.dataset.lb;
-    if (a === 'close') lbClose();
-    else if (a === 'prev') lbStep(-1);
-    else if (a === 'next') lbStep(1);
-    else if (a === 'zoom') lbZoom(!LB.zoom);
+    if (b) {
+      const a = b.dataset.lb;
+      if (a === 'close') lbClose();
+      else if (a === 'prev') lbStep(-1);
+      else if (a === 'next') lbStep(1);
+      else if (a === 'zoom') lbZoom(!LB.zoom);
+      return;
+    }
+    const c = e.target.classList;
+    if (c.contains('lb-stage') || c.contains('lb-foot') || c.contains('lb')) lbClose();
   });
   const stage = wrap.querySelector('.lb-stage');
   stage.addEventListener('pointerdown', function (e) {
     if (!LB) return;
-    LB.drag = true; LB.sx = e.clientX; LB.sy = e.clientY; LB.t0 = Date.now();
+    LB.drag = true; LB.moved = false;
+    LB.sx = e.clientX; LB.sy = e.clientY;
+    LB.bx = LB.px; LB.by = LB.py;
+    LB.t0 = Date.now();
+    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
   });
   stage.addEventListener('pointermove', function (e) {
-    if (!LB || !LB.drag || !LB.zoom) return;
-    LB.wrap.querySelector('.lb-img').style.transform =
-      'scale(2) translate(' + (e.clientX - LB.sx) / 2 + 'px,' + (e.clientY - LB.sy) / 2 + 'px)';
+    if (!LB || !LB.drag) return;
+    const dx = e.clientX - LB.sx, dy = e.clientY - LB.sy;
+    if (Math.abs(dx) > 6 || Math.abs(dy) > 6) LB.moved = true;
+    if (LB.zoom) { LB.px = LB.bx + dx; LB.py = LB.by + dy; }
+    else { LB.dx = Math.max(-150, Math.min(150, dx)); }
+    lbQueue();
   });
   stage.addEventListener('pointerup', function (e) {
     if (!LB || !LB.drag) return;
     LB.drag = false;
     const dx = e.clientX - LB.sx, dy = e.clientY - LB.sy;
-    if (!LB.zoom && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { lbStep(dx < 0 ? 1 : -1); return; }
-    if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && Date.now() - LB.t0 < 300) {
+    const dt = Date.now() - LB.t0;
+    if (!LB.zoom) {
+      LB.dx = 0;
+      if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy)) { lbStep(dx < 0 ? 1 : -1); return; }
+      lbQueue();
+    }
+    if (!LB.moved && dt < 300) {
       if (LB.last && Date.now() - LB.last < 320) { lbZoom(!LB.zoom); LB.last = 0; }
       else LB.last = Date.now();
     }
   });
-  stage.addEventListener('pointercancel', function () { if (LB) LB.drag = false; });
+  stage.addEventListener('pointercancel', function () {
+    if (!LB) return;
+    LB.drag = false; LB.dx = 0; lbQueue();
+  });
   document.addEventListener('keydown', lbKeys);
 }
 on('schedule', 'click', function (e) {
