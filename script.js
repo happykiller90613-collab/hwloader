@@ -1353,16 +1353,16 @@ function refreshCounters() {
   const box = $('schedule');
   if (!box) return;
   let totalA = 0, totalD = 0, shown = 0;
-  const days = box.querySelectorAll('.day');
-  for (let i = 0; i < days.length; i++) {
-    shown++;
-    const a = days[i].querySelectorAll('[data-act="done"]').length;
-    const d = days[i].querySelectorAll('.hw-text.done').length;
-    totalA += a; totalD += d;
-    const badge = days[i].querySelector('[data-daycount]');
-    if (badge) badge.textContent = a ? d + '/' + a : '—';
-    const bar = days[i].querySelector('.progress > i');
-    if (bar) bar.style.width = (a ? Math.round(d / a * 100) : 0) + '%';
+  const badges = box.querySelectorAll('[data-daycount]');
+  for (let n = 0; n < badges.length; n++) {
+    const i = parseInt(badges[n].dataset.daycount, 10);
+    const keys = dayKeys(i);
+    const d = doneCount(keys);
+    totalA += keys.length; totalD += d; shown++;
+    badges[n].textContent = keys.length ? d + '/' + keys.length : '—';
+    const day = badges[n].closest('.day');
+    const bar = day && day.querySelector('.progress > i');
+    if (bar) bar.style.width = (keys.length ? Math.round(d / keys.length * 100) : 0) + '%';
   }
   setText('stats', S.cls + ' · ' + shown + ' дн. · задано ' + totalA + ' · отмечено ' + totalD + '/' + totalA + (canEdit() ? ' · редактирование' : ' · чтение'));
 }
