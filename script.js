@@ -1340,6 +1340,17 @@ on('changesLogBtn', 'click', async function () {
     refreshUser(session).then(render);
   });
 })();
+function dayKeys(i) {
+  const ds = ymd(addDays(S.monday, i));
+  return filterSlotsByGroup(daySlots(i + 1))
+    .map(function (s) { return slotKey(ds, s.subject, s.idx); })
+    .filter(hasHw);
+}
+function doneCount(keys) {
+  let n = 0;
+  for (let i = 0; i < keys.length; i++) if (localStorage.getItem(doneKey(keys[i])) === '1') n++;
+  return n;
+}
 function refreshCounters() {
   const box = $('schedule');
   if (!box) return;
