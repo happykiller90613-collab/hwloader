@@ -330,3 +330,10 @@ body{background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden;
 .modal-card::-webkit-scrollbar{width:10px}
 .modal-card::-webkit-scrollbar-track{background:var(--surf2);border-radius:8px}
 .modal-card::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--green),var(--cyan));border-radius:8px;border:2px solid var(--surf2)}
+.lb{backdrop-filter:none;background:rgba(4,7,16,.985)}
+.lb-img{opacity:0;transition:opacity .16s ease;will-change:transform;backface-visibility:hidden}
+.lb-img.in{opacity:1}
+.lb-img.zoom{transition:none}
+.lb-stage{contain:layout paint}
+html.lb-open,html.lb-open body{overflow:hidden;overscroll-behavior:none}
+.lb-spin.hidden{display:none}
