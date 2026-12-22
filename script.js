@@ -415,11 +415,9 @@ function render() {
   for (let i = 0; i < 5; i++) {
     const date = addDays(S.monday, i), ds = ymd(date);
     const visible = filterSlotsByGroup(daySlots(i + 1));
-    const assigned = visible.filter(function (s) { return hasHw(slotKey(ds, s.subject, s.idx)); });
-    let dayDone = 0;
-    assigned.forEach(function (s) { if (localStorage.getItem(doneKey(slotKey(ds, s.subject, s.idx))) === '1') dayDone++; });
-    totalAssigned += assigned.length; totalDone += dayDone;
-    let slots = visible;
+    const assigned = dayKeys(i);
+    const dayDone = doneCount(assigned);
+    totalAssigned += assigned.length; totalDone += dayDone;    let slots = visible;
     const dayMatch = q && (DAYS[i].toLowerCase().indexOf(q) >= 0 || ds.indexOf(q) >= 0 || dmy(date).indexOf(q) >= 0);
     if (q && !dayMatch) slots = slots.filter(function (s) {
 if (s.subject.toLowerCase().indexOf(q) >= 0) return true;
