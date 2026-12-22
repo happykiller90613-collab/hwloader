@@ -1914,3 +1914,24 @@ async function backupImport(file) {
     if (f) await backupImport(f);
   });
 })();
+/* ================= ЗАМОРОЗКА ФОНА ================= */
+(function () {
+  const modals = document.querySelectorAll('.modal');
+  const dd = $('settingsDropdown');
+  function syncScrollLock() {
+    let busy = false;
+    for (let i = 0; i < modals.length; i++) {
+      if (!modals[i].classList.contains('hidden')) { busy = true; break; }
+    }
+    if (!busy && dd && !dd.classList.contains('hidden')) busy = true;
+    if (LB) busy = true;
+    document.documentElement.classList.toggle('no-scroll', busy);
+  }
+  const mo = new MutationObserver(syncScrollLock);
+  for (let i = 0; i < modals.length; i++) {
+    mo.observe(modals[i], { attributes: true, attributeFilter: ['class'] });
+  }
+  if (dd) mo.observe(dd, { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('click', function () { setTimeout(syncScrollLock, 0); }, true);
+  syncScrollLock();
+})();
