@@ -1453,41 +1453,86 @@ function lbCollect(row) {
   });
   return out;
 }
+const lbCache = new Map();
+function lbGet(url) {
+  if (lbCache.has(url)) return lbCache.get(url);
+  const im = new Image();
+  im.decoding = 'async';
+  im.src = url;
+  const ready = im.decode
+    ? im.decode().catch(function () {})
+    : new Promise(function (res) { im.onload = res; im.onerror = res; });
+  const rec = { im: im, ready: ready };
+  lbCache.set(url, rec);
+  if (lbCache.size > 6) {
+    const first = lbCache.keys().next().value;
+    if (first !== url) lbCache.delete(first);
+  }
+  return rec;
+}
+function lbWarm() {
+  if (!LB || LB.list.length < 2) return;
+  const n = LB.list[(LB.i + 1) % LB.list.length];
+  if (n && !lbCache.has(n.url)) lbGet(n.url);
+}
+function lbApply() {
+  if (!LB) return;
+  const im = LB.wrap.querySelector('.lb-img');
+  im.style.transform = LB.zoom
+    ? 'translate3d(' + LB.px + 'px,' + LB.py + 'px,0) scale(' + LB.scale + ')'
+    : 'translate3d(' + LB.dx + 'px,0,0)';
+}
+function lbQueue() {
+  if (!LB || LB.raf) return;
+  LB.raf = requestAnimationFrame(function () {
+    if (!LB) return;
+    LB.raf = 0;
+    lbApply();
+  });
+}
 function lbPaint() {
   if (!LB) return;
   const it = LB.list[LB.i];
+  const token = ++LB.token;
   const im = LB.wrap.querySelector('.lb-img');
   const spin = LB.wrap.querySelector('.lb-spin');
-  LB.zoom = false;
-  im.style.transform = 'none';
+  LB.zoom = false; LB.scale = 1; LB.px = 0; LB.py = 0; LB.dx = 0;
   im.classList.remove('zoom');
-  if (spin) spin.classList.remove('hidden');
-  im.onload = function () { if (spin) spin.classList.add('hidden'); };
-  im.onerror = function () { if (spin) spin.classList.add('hidden'); toast('Фото не загрузилось', 'danger'); };
-  im.src = it.url;
-  if (im.complete && im.naturalWidth && spin) spin.classList.add('hidden');
   LB.wrap.querySelector('.lb-name').textContent = it.name;
   LB.wrap.querySelector('.lb-count').textContent = (LB.i + 1) + ' / ' + LB.list.length;
   LB.wrap.querySelector('[data-lb="open"]').href = it.url;
   const many = LB.list.length > 1 ? '' : 'none';
   LB.wrap.querySelector('.lb-prev').style.display = many;
   LB.wrap.querySelector('.lb-next').style.display = many;
-  [LB.i + 1, LB.i - 1].forEach(function (n) {
-    const j = (n + LB.list.length) % LB.list.length;
-    if (LB.list[j] && LB.list[j].url !== it.url) { const p = new Image(); p.src = LB.list[j].url; }
+  const rec = lbGet(it.url);
+  const slow = setTimeout(function () {
+    if (LB && LB.token === token && spin) spin.classList.remove('hidden');
+  }, 150);
+  rec.ready.then(function () {
+    clearTimeout(slow);
+    if (!LB || LB.token !== token) return;
+    if (spin) spin.classList.add('hidden');
+    im.classList.remove('in');
+    im.src = it.url;
+    lbApply();
+    requestAnimationFrame(function () {
+      if (LB && LB.token === token) im.classList.add('in');
+    });
+    if (window.requestIdleCallback) requestIdleCallback(lbWarm, { timeout: 700 });
+    else setTimeout(lbWarm, 250);
   });
 }
 function lbZoom(on) {
   if (!LB) return;
-  LB.zoom = on;
-  const im = LB.wrap.querySelector('.lb-img');
-  im.classList.toggle('zoom', on);
-  im.style.transform = on ? 'scale(2)' : 'none';
+  LB.zoom = !!on;
+  LB.scale = on ? 2.2 : 1;
+  LB.px = 0; LB.py = 0; LB.dx = 0;
+  LB.wrap.querySelector('.lb-img').classList.toggle('zoom', !!on);
+  lbQueue();
 }
 function lbStep(d) {
-  if (!LB) return;
+  if (!LB || LB.list.length < 2) return;
   LB.i = (LB.i + d + LB.list.length) % LB.list.length;
-  LB.zoom = false;
   lbPaint();
 }
 function lbKeys(e) {
