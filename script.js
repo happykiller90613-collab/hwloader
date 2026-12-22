@@ -89,14 +89,27 @@ function draftKey(k) { return 'hw_draft|' + S.cls + '|' + k; }
 function doneKey(k) { return 'hw_done|' + S.cls + '|' + k; }
 function canEdit() { return !!S.user && (S.user.role === 'admin' || (S.user.role === 'editor' && S.user.class_name === S.cls)); }
 function isAdmin() { return !!(S.user && S.user.role === 'admin'); }
+function parseSubj(s) {
+  const m = /^([^(]+)\((1|2)\)$/.exec(String(s).trim());
+  if (m) return { subject: m[1].trim(), grp: +m[2] };
+  return { subject: String(s).trim(), grp: 0 };
+}
 function baseList(dayNum) {
   const list = (SCHEDULE[S.cls] && SCHEDULE[S.cls][dayNum]) || [];
   const seen = {}, totals = {};
-  list.forEach(function (s) { totals[s] = (totals[s] || 0) + 1; });
-  return list.map(function (subject, pos) {
-    const k = seen[subject] || 0;
-    seen[subject] = k + 1;
-    return { subject: subject, pos: pos, idx: k, total: totals[subject] };
+  list.map(function (s) { return parseSubj(s).subject; })
+    .forEach(function (s) { totals[s] = (totals[s] || 0) + 1; });
+  return list.map(function (raw, pos) {
+    const p = parseSubj(raw);
+    const k = seen[p.subject] || 0;
+    seen[p.subject] = k + 1;
+    const isGroup = GROUP_SUBJECTS.indexOf(p.subject) >= 0;
+    let idxs;
+    if (!isGroup) idxs = [k];
+    else if (p.grp === 1) idxs = [0];
+    else if (p.grp === 2) idxs = [1];
+    else idxs = [0, 1];
+    return { subject: p.subject, pos: pos, idx: k, total: totals[p.subject], grp: p.grp, idxs: idxs };
   });
 }
 function excFor(dayNum) { return S.scheduleExceptions[dayNum] || []; }
