@@ -1914,8 +1914,3 @@ async function backupImport(file) {
     if (f) await backupImport(f);
   });
 })();
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js').catch(function () {});
-  });
-}
