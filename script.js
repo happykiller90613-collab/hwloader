@@ -1269,23 +1269,35 @@ async function journalName(id) {
   return journalNames[id];
 }
 
-on('changesLogBtn', 'click', async function () {
-  openModal('changesLogModal');
+const JL = { limit: 80, type: '' };
+function journalFilterUI() {
+  const modal = $('changesLogModal');
+  const card = modal && modal.querySelector('.modal-card');
+  if (!card || $('journalType')) return;
+  const bar = document.createElement('div');
+  bar.className = 'journal-bar';
+  bar.innerHTML = '<select id="journalType" class="input"><option value="">Все события</option><option value="cancel">Отмены уроков</option><option value="restore">Возвраты</option><option value="move">Порядок</option><option value="hw_save">ДЗ</option><option value="hw_file_delete">Файлы</option></select>' +
+    '<button type="button" class="btn btn-ghost btn-sm" id="journalMore">Показать ещё</button>';
+  card.insertBefore(bar, $('changesLogList'));
+  on('journalType', 'change', function (e) { JL.type = e.target.value; JL.limit = 80; loadJournal(); });
+  on('journalMore', 'click', function () { JL.limit += 80; loadJournal(); });
+}
+async function loadJournal() {
   const box = $('changesLogList');
   if (!box) return;
   box.innerHTML = '<p class="empty">Загрузка…</p>';
-  const res = await db.from('schedule_changes_log').select('*')
-    .eq('class_name', S.cls).order('changed_at', { ascending: false }).limit(80);
+  let q = db.from('schedule_changes_log').select('*').eq('class_name', S.cls);
+  if (JL.type) q = q.eq('action_type', JL.type);
+  const res = await q.order('changed_at', { ascending: false }).limit(JL.limit);
+  const more = $('journalMore');
   if (res.error) {
-    box.innerHTML = '<p class="empty">Журнал недоступен</p><div class="change-details">' +
-      esc(res.error.message || String(res.error)) + '</div>';
+    if (more) more.classList.add('hidden');
+    box.innerHTML = '<p class="empty">Журнал недоступен</p><div class="change-details">' + esc(res.error.message || String(res.error)) + '</div>';
     return;
   }
   const rows = res.data || [];
-  if (!rows.length) {
-    box.innerHTML = '<p class="empty">Пока пусто. Записи появятся после изменения расписания или ДЗ.</p>';
-    return;
-  }
+  if (more) more.classList.toggle('hidden', rows.length < JL.limit);
+  if (!rows.length) { box.innerHTML = '<p class="empty">Пока пусто.</p>'; return; }
   const labels = {
     cancel: 'Отмена урока', restore: 'Возврат урока', move: 'Порядок уроков',
     swap: 'Замена', hw_save: 'ДЗ обновлено', hw_file_delete: 'Файл удалён'
@@ -1294,7 +1306,6 @@ on('changesLogBtn', 'click', async function () {
   for (let i = 0; i < rows.length; i++) {
     const e = rows[i];
     const who = await journalName(e.changed_by);
-    const when = stamp(e.changed_at);
     let target;
     if (e.hw_date) {
       const d = parseYmd(e.hw_date);
@@ -1308,7 +1319,7 @@ on('changesLogBtn', 'click', async function () {
     out.push(
       '<div class="change-entry"><div class="change-header">' +
       '<span class="change-author">' + esc(who) + '</span>' +
-      '<span class="change-time">' + esc(when) + '</span></div>' +
+      '<span class="change-time">' + esc(stamp(e.changed_at)) + '</span></div>' +
       '<div class="change-desc"><span class="change-action ' + esc(type) + '">' +
       esc(labels[type] || type || 'Событие') + '</span>' + esc(e.subject || '') + ' · ' + esc(target) +
       (e.affected_homework ? ' · ДЗ перенесено' : '') + '</div>' +
@@ -1317,6 +1328,12 @@ on('changesLogBtn', 'click', async function () {
     );
   }
   box.innerHTML = out.join('');
+}
+on('changesLogBtn', 'click', function () {
+  openModal('changesLogModal');
+  journalFilterUI();
+  JL.limit = 80;
+  loadJournal();
 });
 
 (function () {
