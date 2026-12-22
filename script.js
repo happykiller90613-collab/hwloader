@@ -941,6 +941,18 @@ function renderEditor() {
     box.appendChild(day);
   }
 }
+function edBadge(day, it) {
+  const ds = ymd(addDays(S.monday, day - 1));
+  let txt = 0, files = 0;
+  (it.idxs || [0]).forEach(function (ix) {
+    const k = slotKey(ds, it.subject, ix);
+    const r = S.rows[k];
+    if (r && r.content && r.content.trim()) txt++;
+    files += allAtt(k).length;
+  });
+  if (!txt && !files) return '';
+  return (txt ? txt + ' текст' : '') + (txt && files ? ' · ' : '') + (files ? files + ' файл' : '');
+}
 function makeEditItem(day, it) {
   const el = document.createElement('div');
   el.className = 'schedule-item';
@@ -949,13 +961,17 @@ function makeEditItem(day, it) {
   if (off) el.classList.add('cancelled');
   const h = document.createElement('span'); h.className = 'drag-handle'; h.textContent = '⋮⋮';
   const n = document.createElement('span'); n.className = 'subj-name'; n.textContent = it.subject + (it.grp ? ' · ' + it.grp + '-я гр' : '');
+  const hb = edBadge(day, it);
+  const g = document.createElement('span'); g.className = 'edit-hw'; g.textContent = hb;
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'cancel-btn';
   b.textContent = off ? '↺' : '×';
   b.title = off ? 'Вернуть урок' : 'Отменить урок';
   b.addEventListener('click', function (e) { e.stopPropagation(); toggleLesson(day, it, el, b); });
   h.addEventListener('pointerdown', function (e) { startDrag(e, el); });
-  el.appendChild(h); el.appendChild(n); el.appendChild(b);
+  el.appendChild(h); el.appendChild(n);
+  if (hb) el.appendChild(g);
+  el.appendChild(b);
   return el;
 }
 async function toggleLesson(day, it, el, btn) {
