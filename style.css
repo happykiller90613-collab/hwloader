@@ -339,3 +339,9 @@ html.lb-open,html.lb-open body{overflow:hidden;overscroll-behavior:none}
 .lb-spin.hidden{display:none}
 html.no-scroll, html.no-scroll body { overflow: hidden; overscroll-behavior: none; }
 .dropdown { max-height: calc(100vh - 76px); overflow-y: auto; scrollbar-width: thin; }
+.fresh{margin-left:6px;font-size:11px;font-weight:400;color:var(--dim)}
+.fresh.busy{color:var(--cyan)}
+.edit-hw{margin-left:auto;font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.journal-bar{display:flex;gap:8px;margin-bottom:10px}
+.journal-bar select{flex:1;height:38px}
+.journal-bar .btn{flex:none}
