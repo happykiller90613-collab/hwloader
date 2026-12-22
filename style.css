@@ -337,3 +337,5 @@ body{background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden;
 .lb-stage{contain:layout paint}
 html.lb-open,html.lb-open body{overflow:hidden;overscroll-behavior:none}
 .lb-spin.hidden{display:none}
+html.no-scroll, html.no-scroll body { overflow: hidden; overscroll-behavior: none; }
+.dropdown { max-height: calc(100vh - 76px); overflow-y: auto; scrollbar-width: thin; }
