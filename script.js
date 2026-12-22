@@ -136,12 +136,11 @@ function buildSlots(items, cancelled) {
   items.forEach(function (it) {
     if (cancelled(it)) return;
     if (GROUP_SUBJECTS.indexOf(it.subject) >= 0) {
-      if (it.idx === 0) {
-        out.push({ subject: it.subject, pos: it.pos, idx: 0, total: 2 });
-        out.push({ subject: it.subject, pos: it.pos, idx: 1, total: 2 });
-      }
+      it.idxs.forEach(function (gi) {
+        out.push({ subject: it.subject, pos: it.pos, idx: gi, total: 2, grp: it.grp });
+      });
     } else {
-      out.push({ subject: it.subject, pos: it.pos, idx: it.idx, total: it.total });
+      out.push({ subject: it.subject, pos: it.pos, idx: it.idx, total: it.total, grp: 0 });
     }
   });
   return out;
