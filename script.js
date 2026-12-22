@@ -1753,12 +1753,7 @@ function currentMonday() {
   const now = new Date(), wd = now.getDay();
   return (wd === 6 || wd === 0) ? addDays(mondayOf(now), 7) : mondayOf(now);
 }
-function nextSchoolDay() {
-  const now = new Date(), wd = now.getDay();
-  if (wd === 5) return ymd(addDays(now, 3));
-  if (wd === 6) return ymd(addDays(now, 2));
-  return ymd(addDays(now, 1));
-}
+function nextSchoolDay() { return ymd(nextSchoolDate()); }
 function injectSettingsToggles() {
   const dd = $('settingsDropdown');
   if (!dd || $('hideAuthorsChk')) return;
