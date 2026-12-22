@@ -55,8 +55,7 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
 
 const S = {
   cls: '9Д', monday: null, rows: {}, att: {}, user: null, q: '', onlyTodo: false,
-  loading: false, fetchedAt: 0, englishGroup: null, informaticsGroup: null,
-  theme: 'dark', scheduleExceptions: {}
+  loading: false, fetchedAt: 0, dataAt: 0,  theme: 'dark', scheduleExceptions: {}
 };
 
 const $ = function (id) { return document.getElementById(id); };
