@@ -347,59 +347,80 @@ function applyCache(c) {
   S.scheduleExceptions = c.exc || {};
   }
 
-async function loadWeek() {
-  const req = ++weekReq;
-  const wid = weekId();
-  const from = ymd(S.monday), to = ymd(addDays(S.monday, 4));
-  const cached = readCache(wid);
-  if (cached) { applyCache(cached); hideBanner(); render(); }
-  else { S.loading = true; hideBanner(); render(); }
-
-  const [rHw, rEx, rAt] = await Promise.all([
-    db.from('homework')
-      .select('date,subject,lesson_index,content,media_url,media_hash,author_name,updated_at')
+async function fetchWeek(monday) {
+  const from = ymd(monday), to = ymd(addDays(monday, 4));
+  const r = await Promise.all([
+    db.from('homework').select('date,subject,lesson_index,content,media_url,media_hash,author_name,updated_at')
       .eq('class_name', S.cls).gte('date', from).lte('date', to).limit(500),
-    db.from('schedule_exceptions')
-      .select('day_of_week,original_subject,original_position,action,new_position')
+    db.from('schedule_exceptions').select('day_of_week,original_subject,original_position,action,new_position')
       .eq('class_name', S.cls).eq('week_start', from),
-    db.from('homework_attachments')
-      .select('id,date,subject,lesson_index,url,hash,file_name')
+    db.from('homework_attachments').select('id,date,subject,lesson_index,url,hash,file_name')
       .eq('class_name', S.cls).gte('date', from).lte('date', to)
       .order('created_at', { ascending: true }).limit(1000)
   ]);
+  if (r[0].error) throw r[0].error;
+  const rows = {}, exc = {}, att = {};
+  (r[0].data || []).forEach(function (x) { rows[slotKey(x.date, x.subject, x.lesson_index)] = x; });
+  if (!r[1].error && r[1].data) r[1].data.forEach(function (x) { (exc[x.day_of_week] = exc[x.day_of_week] || []).push(x); });
+  if (!r[2].error && r[2].data) r[2].data.forEach(function (a) { const k = slotKey(a.date, a.subject, a.lesson_index); (att[k] = att[k] || []).push(a); });
+  return { rows: rows, exc: exc, att: att };
+}
+function packWeek(w) { return { t: Date.now(), rows: w.rows, att: w.att, exc: w.exc }; }
+let prefetchTimer = 0;
+function schedulePrefetch() {
+  clearTimeout(prefetchTimer);
+  prefetchTimer = setTimeout(function () {
+    const idle = window.requestIdleCallback || function (f) { return setTimeout(f, 1200); };
+    idle(function () {
+      [addDays(S.monday, -7), addDays(S.monday, 7)].forEach(function (m) {
+        const wid = S.cls + '|' + ymd(m);
+        if (readCache(wid)) return;
+        fetchWeek(m).then(function (w) {
+          try { localStorage.setItem('hw_cache|' + wid, JSON.stringify(packWeek(w))); } catch (e) {}
+        }).catch(function () {});
+      });
+    }, { timeout: 5000 });
+  }, 700);
+}
+async function loadWeek() {
+  const req = ++weekReq;
+  const wid = weekId();
+  const cached = readCache(wid);
+  if (cached) { applyCache(cached); S.dataAt = cached.t; hideBanner(); render(); paintFresh(); }
+  else { S.loading = true; hideBanner(); render(); }
+  let w = null, err = null;
+  paintFresh('loading');
+  try { w = await fetchWeek(S.monday); } catch (e) { err = e; }
   if (req !== weekReq) return;
-
-  if (rHw.error) {
-    if (cached) {
-      applyCache(cached);
-      showBanner('Нет связи с базой. Показана копия от ' + stamp(new Date(cached.t).toISOString()), 'warn');
-    } else {
-      S.rows = {}; S.att = {}; S.scheduleExceptions = {};
-      showBanner(humanError(rHw.error), 'err');
-    }
+  if (!w) {
+    paintFresh();
+    if (cached) { applyCache(cached); S.dataAt = cached.t; showBanner('Нет связи с базой. Показана копия от ' + stamp(new Date(cached.t).toISOString()), 'warn'); }
+    else { S.rows = {}; S.att = {}; S.scheduleExceptions = {}; showBanner(humanError(err), 'err'); }
     S.loading = false; render(); return;
   }
-
-  const rows = {};
-  (rHw.data || []).forEach(function (r) { rows[slotKey(r.date, r.subject, r.lesson_index)] = r; });
-  const exc = {};
-  if (!rEx.error && rEx.data) rEx.data.forEach(function (r) {
-    if (!exc[r.day_of_week]) exc[r.day_of_week] = [];
-    exc[r.day_of_week].push(r);
-  });
-  const att = {};
-  if (!rAt.error && rAt.data) rAt.data.forEach(function (a) {
-    const k = slotKey(a.date, a.subject, a.lesson_index);
-    if (!att[k]) att[k] = [];
-    att[k].push(a);
-  });
-
-  S.rows = rows; S.att = att; S.scheduleExceptions = exc;
-  S.fetchedAt = Date.now();
+  S.rows = w.rows; S.att = w.att; S.scheduleExceptions = w.exc;
+  S.fetchedAt = Date.now(); S.dataAt = Date.now();
   hideBanner();
-  try { localStorage.setItem('hw_cache|' + wid, JSON.stringify({ t: Date.now(), rows: rows, att: att, exc: exc })); } catch (e) {}
-  S.loading = false; render();
+  try { localStorage.setItem('hw_cache|' + wid, JSON.stringify(packWeek(w))); } catch (e) {}
+  S.loading = false; render(); paintFresh();
+  schedulePrefetch();
 }
+function paintFresh(state) {
+  const s = $('freshStamp');
+  if (!s) return;
+  if (state === 'loading') { s.textContent = 'обновляю…'; s.className = 'fresh busy'; return; }
+  if (!S.dataAt) { s.textContent = ''; s.className = 'fresh'; return; }
+  const d = new Date(S.dataAt);
+  s.textContent = 'обновлено ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  s.className = 'fresh';
+}
+(function injectFresh() {
+  const wr = $('weekRange');
+  if (!wr || $('freshStamp')) return;
+  const s = document.createElement('span');
+  s.id = 'freshStamp'; s.className = 'fresh';
+  wr.appendChild(s);
+})();
 
 function render() {
   const box = $('schedule');
