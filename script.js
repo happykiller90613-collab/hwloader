@@ -930,7 +930,7 @@ function makeEditItem(day, it) {
   const off = !!ED.cancelled[edKey(day, it.pos)];
   if (off) el.classList.add('cancelled');
   const h = document.createElement('span'); h.className = 'drag-handle'; h.textContent = '⋮⋮';
-  const n = document.createElement('span'); n.className = 'subj-name'; n.textContent = it.subject;
+  const n = document.createElement('span'); n.className = 'subj-name'; n.textContent = it.subject + (it.grp ? ' · ' + it.grp + '-я гр' : '');
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'cancel-btn';
   b.textContent = off ? '↺' : '×';
