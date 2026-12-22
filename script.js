@@ -1989,3 +1989,44 @@ async function backupImport(file) {
   document.addEventListener('click', function () { setTimeout(syncScrollLock, 0); }, true);
   syncScrollLock();
 })();
+async function cleanStorage() {
+  if (!isAdmin()) return;
+  const st = uploadStatus();
+  try {
+    const refs = {};
+    const r = await Promise.all([
+      db.from('homework_attachments').select('url').limit(5000),
+      db.from('homework').select('media_url').not('media_url', 'is', null).limit(5000)
+    ]);
+    (r[0].data || []).forEach(function (x) { const p = pathFromUrl(x.url); if (p) refs[p] = 1; });
+    (r[1].data || []).forEach(function (x) { const p = pathFromUrl(x.media_url); if (p) refs[p] = 1; });
+    const orphans = [];
+    for (const cls in CLASS_CODE) {
+      let off = 0;
+      for (;;) {
+        const ls = await db.storage.from(BUCKET).list(CLASS_CODE[cls], { limit: 1000, offset: off });
+        if (ls.error || !ls.data || !ls.data.length) break;
+        ls.data.forEach(function (o) {
+          if (o.name) { const p = CLASS_CODE[cls] + '/' + o.name; if (!refs[p]) orphans.push(p); }
+        });
+        if (ls.data.length < 1000) break;
+        off += 1000;
+      }
+    }
+    st.done();
+    if (!orphans.length) { toast('Осиротевших файлов нет', 'success'); return; }
+    if (!await askConfirm('Удалить ' + orphans.length + ' осиротевших файлов из хранилища? Это необратимо.')) return;
+    const rm = await db.storage.from(BUCKET).remove(orphans);
+    if (rm.error) { toast(humanError(rm.error), 'danger'); return; }
+    toast('Удалено файлов: ' + orphans.length, 'success');
+  } catch (e) { st.done(); toast(humanError(e), 'danger'); }
+}
+function injectAdminTools() {
+  const dd = $('settingsDropdown');
+  if (!dd || $('cleanStorageBtn') || !isAdmin()) return;
+  const sec = document.createElement('div');
+  sec.className = 'dropdown-section';
+  sec.innerHTML = '<button type="button" class="btn btn-ghost btn-sm" id="cleanStorageBtn">Проверить хранилище</button>';
+  dd.appendChild(sec);
+  on('cleanStorageBtn', 'click', cleanStorage);
+}
