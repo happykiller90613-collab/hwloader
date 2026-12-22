@@ -1705,10 +1705,7 @@ let dayMenuEl = null;
 function closeDayMenu() { if (dayMenuEl) { dayMenuEl.remove(); dayMenuEl = null; } }
 
 function markDayDone(i) {
-  const ds = ymd(addDays(S.monday, i));
-  const keys = filterSlotsByGroup(daySlots(i + 1))
-    .map(function (s) { return slotKey(ds, s.subject, s.idx); })
-    .filter(hasHw);
+  const keys = dayKeys(i);
   if (!keys.length) { toast('В этот день ничего не задано', 'warn'); return; }
   const all = keys.every(function (k) { return localStorage.getItem(doneKey(k)) === '1'; });
   keys.forEach(function (k) {
