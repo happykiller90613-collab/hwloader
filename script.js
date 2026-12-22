@@ -1807,35 +1807,15 @@ function nextDayHint() {
     ? 'Завтра'
     : 'Следующий учебный день — ' + dmyFull(nextSchoolDate());
 }
-let scrollLockY = 0;
-function lockScroll() {
-  scrollLockY = window.scrollY || 0;
-  const b = document.body;
-  b.style.position = 'fixed';
-  b.style.top = (-scrollLockY) + 'px';
-  b.style.left = '0'; b.style.right = '0'; b.style.width = '100%';
-}
-function unlockScroll() {
-  const b = document.body;
-  b.style.position = ''; b.style.top = ''; b.style.left = ''; b.style.right = ''; b.style.width = '';
-  window.scrollTo(0, scrollLockY);
-}
+function lockScroll() { document.documentElement.classList.add('lb-open'); }
+function unlockScroll() { document.documentElement.classList.remove('lb-open'); }
+
 (function () {
   const open = lbOpen, close = lbClose;
   lbOpen = function (list, i) {
     lockScroll();
     open(list, i);
-    if (!LB) { unlockScroll(); return; }
-    if (!LB.wrap.querySelector('.lb-spin')) {
-      const s = document.createElement('div');
-      s.className = 'lb-spin';
-      LB.wrap.querySelector('.lb-stage').appendChild(s);
-    }
-    lbPaint();
-    LB.wrap.addEventListener('click', function (e) {
-      const c = e.target.classList;
-      if (c.contains('lb-stage') || c.contains('lb-foot') || c.contains('lb')) lbClose();
-    });
+    if (!LB) unlockScroll();
   };
   lbClose = function () { if (!LB) return; close(); unlockScroll(); };
 })();
