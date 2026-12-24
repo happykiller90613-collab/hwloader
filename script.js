@@ -305,6 +305,11 @@ function placeSettings() {
   dd.style.left = left + 'px';
   dd.style.top = top + 'px';
 }
+let settingsRaf = 0;
+function trackSettings() {
+  if (settingsRaf) return;
+  settingsRaf = requestAnimationFrame(function () { settingsRaf = 0; placeSettings(); });
+}
 on('settingsBtn', 'click', function (e) {
   e.stopPropagation();
   const dd = $('settingsDropdown');
@@ -312,7 +317,8 @@ on('settingsBtn', 'click', function (e) {
   dd.classList.toggle('hidden');
   placeSettings();
 });
-window.addEventListener('resize', placeSettings);
+window.addEventListener('scroll', trackSettings, true);
+window.addEventListener('resize', trackSettings);
 on('themeSelect', 'change', function (e) { S.theme = e.target.value; applyTheme(); saveSettingsToStorage(); });
 on('englishGroupSelect', 'change', function (e) {
   S.englishGroup = e.target.value || null;
