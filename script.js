@@ -292,10 +292,27 @@ function updateSettingsUI() {
   const e = $('englishGroupSelect'); if (e) e.value = S.englishGroup || '';
   const i = $('informaticsGroupSelect'); if (i) i.value = S.informaticsGroup || '';
 }
+function placeSettings() {
+  const dd = $('settingsDropdown'), btn = $('settingsBtn');
+  if (!dd || !btn) return;
+  if (dd.parentNode !== document.body) document.body.appendChild(dd);
+  if (dd.classList.contains('hidden')) return;
+  const r = btn.getBoundingClientRect();
+  const w = dd.offsetWidth, h = dd.offsetHeight;
+  const left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8);
+  let top = r.bottom + 8;
+  if (top + h > window.innerHeight - 8) top = Math.max(8, window.innerHeight - h - 8);
+  dd.style.left = left + 'px';
+  dd.style.top = top + 'px';
+}
 on('settingsBtn', 'click', function (e) {
   e.stopPropagation();
-  const dd = $('settingsDropdown'); if (dd) dd.classList.toggle('hidden');
+  const dd = $('settingsDropdown');
+  if (!dd) return;
+  dd.classList.toggle('hidden');
+  placeSettings();
 });
+window.addEventListener('resize', placeSettings);
 on('themeSelect', 'change', function (e) { S.theme = e.target.value; applyTheme(); saveSettingsToStorage(); });
 on('englishGroupSelect', 'change', function (e) {
   S.englishGroup = e.target.value || null;
