@@ -1995,21 +1995,27 @@ async function backupImport(file) {
 /* ================= ЗАМОРОЗКА ФОНА ================= */
 (function () {
   const modals = document.querySelectorAll('.modal');
-  const dd = $('settingsDropdown');
+  let lockY = 0, locked = false;
   function syncScrollLock() {
     let busy = false;
     for (let i = 0; i < modals.length; i++) {
       if (!modals[i].classList.contains('hidden')) { busy = true; break; }
     }
-    if (!busy && dd && !dd.classList.contains('hidden')) busy = true;
-    if (LB) busy = true;
-    document.documentElement.classList.toggle('no-scroll', busy);
+    const html = document.documentElement;
+    if (busy && !locked) {
+      locked = true;
+      lockY = window.scrollY || 0;
+      html.classList.add('no-scroll');
+    } else if (!busy && locked) {
+      locked = false;
+      html.classList.remove('no-scroll');
+      window.scrollTo(0, lockY);
+    }
   }
   const mo = new MutationObserver(syncScrollLock);
   for (let i = 0; i < modals.length; i++) {
     mo.observe(modals[i], { attributes: true, attributeFilter: ['class'] });
   }
-  if (dd) mo.observe(dd, { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('click', function () { setTimeout(syncScrollLock, 0); }, true);
   syncScrollLock();
 })();
