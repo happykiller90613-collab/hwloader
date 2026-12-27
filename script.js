@@ -315,7 +315,8 @@ function placeSettings() {
 }
 let settingsRaf = 0;
 function trackSettings() {
-  if (settingsRaf) return;
+  const dd = $('settingsDropdown');
+  if (!dd || dd.classList.contains('hidden') || settingsRaf) return;
   settingsRaf = requestAnimationFrame(function () { settingsRaf = 0; placeSettings(); });
 }
 on('settingsBtn', 'click', function (e) {
