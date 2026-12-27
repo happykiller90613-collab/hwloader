@@ -2067,3 +2067,19 @@ function injectAdminTools() {
   dd.appendChild(sec);
   on('cleanStorageBtn', 'click', cleanStorage);
 }
+/* ================= КЭШ ОТРИСОВКИ ================= */
+var RC = null;
+function rcWrap(fn) {
+  return function () {
+    if (RC) return fn.apply(this, arguments);
+    RC = { base: {}, slots: {}, att: {}, done: {} };
+    try { return fn.apply(this, arguments); } finally { RC = null; }
+  };
+}
+function hwDone(k) {
+  if (!RC) return localStorage.getItem(doneKey(k)) === '1';
+  if (RC.done[k] === undefined) RC.done[k] = localStorage.getItem(doneKey(k)) === '1';
+  return RC.done[k];
+}
+render = rcWrap(render);
+refreshCounters = rcWrap(refreshCounters);
