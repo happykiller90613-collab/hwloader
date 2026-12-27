@@ -160,7 +160,10 @@ function editorList(dayNum) {
   });
 }
 function daySlots(dayNum) {
-  return buildSlots(orderedList(dayNum), function () { return false; });
+  if (RC && RC.slots[dayNum]) return RC.slots[dayNum];
+  const out = buildSlots(orderedList(dayNum), function () { return false; });
+  if (RC) RC.slots[dayNum] = out;
+  return out;
 }
 function filterSlotsByGroup(slots) {
   if (isAdmin()) return slots;
@@ -178,7 +181,10 @@ function legacyAtt(k) {
   return u ? [{ id: null, url: u, file_name: 'файл', legacy: true }] : [];
 }
 function allAtt(k) {
-  return legacyAtt(k).concat(attOf(k).filter(function (a) { return !!(a && safeUrl(a.url)); }));
+  if (RC && RC.att[k]) return RC.att[k];
+  const out = legacyAtt(k).concat(attOf(k).filter(function (a) { return !!(a && safeUrl(a.url)); }));
+  if (RC) RC.att[k] = out;
+  return out;
 }
 function hasHw(k) {
   const r = S.rows[k];
