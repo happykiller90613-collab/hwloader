@@ -455,10 +455,12 @@ function paintFresh(state) {
   const wr = $('weekRange');
   if (!wr || $('freshStamp')) return;
   const s = document.createElement('span');
-  s.id = 'freshStamp'; s.className = 'fresh';
+  s.id = 'freshStamp';
+  s.className = 'fresh';
+  s.title = 'Нажми, чтобы обновить';
+  s.addEventListener('click', function () { loadWeek(); });
   wr.appendChild(s);
 })();
-
 function render() {
   const box = $('schedule');
   if (!box) return;
