@@ -1750,7 +1750,7 @@ function lbOpen(list, index) {
 on('schedule', 'click', function (e) {
   const n = e.target.closest('.thumb, .file-btn, .file-chip a');
   if (!n) return;
-  const u = n.getAttribute('src') || n.getAttribute('href') || '';
+  const u = n.getAttribute('data-full') || n.getAttribute('src') || n.getAttribute('href') || '';
   if (!isImg(u)) return;
   const row = n.closest('.row');
   if (!row) return;
