@@ -1575,8 +1575,11 @@ function lbCollect(row) {
   Array.prototype.forEach.call(row.querySelectorAll('.thumb, .file-btn, .file-chip a'), function (n) {
     const u = n.getAttribute('data-full') || n.getAttribute('src') || n.getAttribute('href') || '';
     if (!isImg(u)) return;
-    if (out.some(function (x) { return x.url === u; })) return;
-    out.push({ url: u, name: (n.textContent || '').replace(/^(Открыть|Скачать)\s*/, '').trim() || 'фото' });
+    const nm = (n.textContent || '').replace(/^(Открыть|Скачать)\s*/, '').trim();
+    let ex = null;
+    for (let i = 0; i < out.length; i++) if (out[i].url === u) { ex = out[i]; break; }
+    if (ex) { if (nm && ex.name === 'фото') ex.name = nm; return; }
+    out.push({ url: u, name: nm || 'фото' });
   });
   return out;
 }
