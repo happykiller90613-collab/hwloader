@@ -166,7 +166,6 @@ function daySlots(dayNum) {
   return out;
 }
 function filterSlotsByGroup(slots) {
-  if (isAdmin()) return slots;
   return slots.filter(function (s) {
     if (GROUP_SUBJECTS.indexOf(s.subject) < 0) return true;
     if (s.subject === 'Английский' && S.englishGroup) return s.idx === (parseInt(S.englishGroup, 10) - 1);
