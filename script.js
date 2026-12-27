@@ -1993,7 +1993,7 @@ async function backupImport(file) {
       const a = atts[i];
       const ins = await db.from('homework_attachments').insert({
         class_name: S.cls, date: a.date, subject: a.subject, lesson_index: a.lesson_index || 0,
-        url: a.url, hash: a.hash || null, file_name: a.file_name || null, created_by: S.user ? S.user.id : null
+        url: a.url, thumb_url: a.thumb_url || null, hash: a.hash || null, file_name: a.file_name || null, created_by: S.user ? S.user.id : null
       });
       if (!ins.error) doneA++;
     }
