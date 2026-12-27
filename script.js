@@ -2142,3 +2142,74 @@ async function makeThumb(file) {
     return null;
   }
 }
+/* ================= ШАБЛОНЫ ДЗ ================= */
+const TPL_KEY = 'hw_templates';
+const TPL_DEFAULT = ['§__, упр.__', 'стр.__, №__', '§__, №__–__', 'Упр.__ (письменно)', 'Выучить §__', 'Повторить §__'];
+function tplList() {
+  try { const s = JSON.parse(localStorage.getItem(TPL_KEY) || 'null'); if (Array.isArray(s)) return s; } catch (e) {}
+  return TPL_DEFAULT.slice();
+}
+function tplSave(list) { try { localStorage.setItem(TPL_KEY, JSON.stringify(list.slice(0, 30))); } catch (e) {} }
+let tplMenuEl = null;
+function closeTplMenu() { if (tplMenuEl) { tplMenuEl.remove(); tplMenuEl = null; } }
+function tplInsert(ta, text) {
+  const s = ta.selectionStart || 0, e = ta.selectionEnd || 0, v = ta.value;
+  const add = (v && s > 0 && !/\s$/.test(v.slice(0, s)) ? ' ' : '') + text;
+  ta.value = (v.slice(0, s) + add + v.slice(e)).slice(0, MAX_TEXT);
+  const pos = s + add.length;
+  ta.focus();
+  ta.setSelectionRange(pos, pos);
+  autogrow(ta);
+  localStorage.setItem(draftKey(ta.dataset.key), ta.value);
+}
+function openTplMenu(btn, ta) {
+  closeTplMenu();
+  const m = document.createElement('div');
+  m.className = 'tpl-menu';
+  let h = '';
+  tplList().forEach(function (t, i) {
+    h += '<button type="button" data-tpl="' + i + '"><span>' + esc(t) + '</span><span class="tpl-del" data-tpldel="' + i + '">×</span></button>';
+  });
+  h += '<div class="tpl-sep"></div><button type="button" data-tpladd="1"><span>＋ Сохранить текущий текст</span></button>';
+  m.innerHTML = h;
+  document.body.appendChild(m);
+  const r = btn.getBoundingClientRect();
+  const w = m.offsetWidth, hh = m.offsetHeight;
+  m.style.left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8) + 'px';
+  let top = r.bottom + 6;
+  if (top + hh > window.innerHeight - 8) top = Math.max(8, r.top - hh - 6);
+  m.style.top = top + 'px';
+  tplMenuEl = m;
+  m.addEventListener('click', function (ev) {
+    const del = ev.target.closest('[data-tpldel]');
+    if (del) {
+      ev.stopPropagation();
+      const l = tplList();
+      l.splice(parseInt(del.dataset.tpldel, 10), 1);
+      tplSave(l);
+      openTplMenu(btn, ta);
+      return;
+    }
+    if (ev.target.closest('[data-tpladd]')) {
+      const v = (ta.value || '').trim();
+      if (!v) { toast('Поле пустое — нечего сохранять', 'warn'); return; }
+      const l = tplList();
+      if (l.indexOf(v) < 0) { l.unshift(v.slice(0, 80)); tplSave(l); toast('Шаблон сохранён', 'success'); }
+      closeTplMenu();
+      return;
+    }
+    const b = ev.target.closest('[data-tpl]');
+    if (!b) return;
+    const t = tplList()[parseInt(b.dataset.tpl, 10)];
+    closeTplMenu();
+    if (t != null) tplInsert(ta, t);
+  });
+}
+document.addEventListener('click', function (e) {
+  if (tplMenuEl && !e.target.closest('.tpl-menu') && !e.target.closest('[data-act="tpl"]')) closeTplMenu();
+});
+window.addEventListener('scroll', function (e) {
+  if (tplMenuEl && e.target !== document && tplMenuEl.contains(e.target)) return;
+  closeTplMenu();
+}, true);
+window.addEventListener('resize', closeTplMenu);
