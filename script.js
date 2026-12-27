@@ -1518,10 +1518,10 @@ function uploadStatus() {
 }
 
 function cleanupStorage() {
-  const now = Date.now(), day = 86400000, drop = [];
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (!k) continue;
+  const now = Date.now(), day = 86400000;
+  const keys = Object.keys(localStorage);
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
     let limit = 0;
     if (k.indexOf('hw_cache|') === 0) limit = 21;
     else if (k.indexOf('hw_draft|') === 0) limit = 14;
@@ -1530,9 +1530,8 @@ function cleanupStorage() {
     const ds = k.split('|')[2];
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ds || '')) continue;
     const t = parseYmd(ds).getTime();
-    if (isFinite(t) && now - t > limit * day) drop.push(k);
+    if (isFinite(t) && now - t > limit * day) localStorage.removeItem(k);
   }
-  drop.forEach(function (k) { localStorage.removeItem(k); });
 }
 cleanupStorage();
 /* ================= ПРОСМОТР ФОТО ================= */
