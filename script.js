@@ -1475,7 +1475,7 @@ function refreshCounters() {
     const bar = day && day.querySelector('.progress > i');
     if (bar) bar.style.width = (keys.length ? Math.round(d / keys.length * 100) : 0) + '%';
   }
-  setText('stats', S.cls + ' · ' + shown + ' дн. · задано ' + totalA + ' · отмечено ' + totalD + '/' + totalA + (canEdit() ? ' · редактирование' : ' · чтение'));
+  setText('stats', S.cls + ' · ' + shown + ' дн. · задано ' + totalA + ' · отмечено ' + totalD + '/' + totalA + (editMode() ? ' · редактирование' : ' · чтение'));
 }
 
 function toggleDone(key, btn) {
