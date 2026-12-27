@@ -275,6 +275,7 @@ function loadSettings() {
       S.informaticsGroup = s.informaticsGroup || null;
       S.theme = s.theme || 'dark';
       S.hideAuthors = !!s.hideAuthors;
+      S.editMode = !!s.editMode;
     } catch (e) {}
   }
   applyTheme();
@@ -282,7 +283,7 @@ function loadSettings() {
 function saveSettingsToStorage() {
   localStorage.setItem('hw_settings', JSON.stringify({
     englishGroup: S.englishGroup, informaticsGroup: S.informaticsGroup,
-    theme: S.theme, hideAuthors: !!S.hideAuthors
+    theme: S.theme, hideAuthors: !!S.hideAuthors, editMode: !!S.editMode
   }));
 }
 async function saveSettingsToDB() {
