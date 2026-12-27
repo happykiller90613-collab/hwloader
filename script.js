@@ -387,7 +387,7 @@ async function fetchWeek(monday) {
       .eq('class_name', S.cls).gte('date', from).lte('date', to).limit(500),
     db.from('schedule_exceptions').select('day_of_week,original_subject,original_position,action,new_position')
       .eq('class_name', S.cls).eq('week_start', from),
-    db.from('homework_attachments').select('id,date,subject,lesson_index,url,hash,file_name')
+    db.from('homework_attachments').select('id,date,subject,lesson_index,url,thumb_url,hash,file_name')
       .eq('class_name', S.cls).gte('date', from).lte('date', to)
       .order('created_at', { ascending: true }).limit(1000)
   ]);
