@@ -479,7 +479,7 @@ if (rr && rr.content && String(rr.content).toLowerCase().indexOf(q) >= 0) return
 return allAtt(kk).some(function (a) { return attName(a).toLowerCase().indexOf(q) >= 0; });
 });    if (S.onlyTodo) slots = slots.filter(function (s) {
       const k = slotKey(ds, s.subject, s.idx);
-      return hasHw(k) && localStorage.getItem(doneKey(k)) !== '1';
+      return hasHw(k) && !hwDone(k);
     });
     if (q && !slots.length && !dayMatch) continue;
     shownDays++;
