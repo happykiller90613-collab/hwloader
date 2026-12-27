@@ -525,7 +525,7 @@ return allAtt(kk).some(function (a) { return attName(a).toLowerCase().indexOf(q)
           else if (files.length) body += '<button class="hw-text' + (isDone ? ' done' : '') + '" data-act="done" data-key="' + esc(k) + '" type="button">Отметить выполненным</button>';
           else body += '<span class="empty">' + (r && content === '' ? 'Ничего не задано' : 'Пока неизвестно') + '</span>';
           files.forEach(function (a) {
-            if (isImg(a.url)) body += '<img class="thumb" src="' + esc(a.url) + '" alt="ДЗ" loading="lazy"><a class="file-btn" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">Открыть ' + esc(attName(a)) + '</a>';
+            if (isImg(a.url)) body += '<img class="thumb" src="' + esc(a.thumb_url || a.url) + '" data-full="' + esc(a.url) + '" alt="ДЗ" loading="lazy"><a class="file-btn" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">Открыть ' + esc(attName(a)) + '</a>';
             else body += '<a class="file-btn" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">Скачать ' + esc(attName(a)) + '</a>';
           });
           if (r && r.author_name && !S.hideAuthors) body += '<div class="meta">Добавил(а): ' + esc(r.author_name) + (r.updated_at ? ' · ' + stamp(r.updated_at) : '') + '</div>';        }
