@@ -1807,7 +1807,16 @@ function paintToolbar() {
     b.classList.add('ico');
   });
   const t = $('onlyTodoBtn'); if (t) t.classList.toggle('on', S.onlyTodo);
-  const ed = $('scheduleEditBtn'); if (ed) ed.classList.toggle('hidden', !canEdit());
+  const em = $('editModeBtn');
+  if (em) {
+    const lbl = S.editMode ? 'Выключить редактирование' : 'Включить редактирование';
+    em.classList.toggle('hidden', !canEdit());
+    em.classList.toggle('on', !!S.editMode);
+    em.title = lbl;
+    em.setAttribute('aria-label', lbl);
+    em.setAttribute('aria-pressed', S.editMode ? 'true' : 'false');
+  }
+  const ed = $('scheduleEditBtn'); if (ed) ed.classList.toggle('hidden', !editMode());
 }
 
 (function () {
