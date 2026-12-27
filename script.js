@@ -622,20 +622,37 @@ async function uploadAttachments(key, files) {
     if (f.size > MAX_FILE) { toast('Пропущен ' + raw.name + ': даже после сжатия больше 10 МБ', 'warn'); continue; }
     if (st.cancelled) break;
     const ext = String(f.name.split('.').pop() || '').toLowerCase();
+    const thumb = await makeThumb(f);
     st.set('Проверяю ' + label);
     const hash = await sha256(f);
     if (hash && attOf(key).some(function (a) { return a.hash === hash; })) { toast('Уже прикреплён: ' + raw.name, 'warn'); continue; }
     if (st.cancelled) break;
     st.set('Загружаю ' + label + ' · ' + Math.round(f.size / 1024) + ' КБ');
-    const path = CLASS_CODE[S.cls] + '/' + p.date + '_' + p.idx + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+    const stem = CLASS_CODE[S.cls] + '/' + p.date + '_' + p.idx + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+    const path = stem + '.' + ext;
+    let thumbUrl = null;
+    if (thumb) {
+      const tp = stem + '_t.webp';
+      const tu = await db.storage.from(BUCKET).upload(tp, thumb, { contentType: 'image/webp', cacheControl: '3600', upsert: false });
+      if (!tu.error) thumbUrl = PUBLIC_PREFIX + tp.split('/').map(encodeURIComponent).join('/');
+    }
     const up = await db.storage.from(BUCKET).upload(path, f, { contentType: EXT_MIME[ext], cacheControl: '3600', upsert: false });
-    if (up.error) { toast('Хранилище: ' + (up.error.message || humanError(up.error)), 'danger'); continue; }
+    if (up.error) {
+      if (thumbUrl) await removeStorage(thumbUrl);
+      toast('Хранилище: ' + (up.error.message || humanError(up.error)), 'danger');
+      continue;
+    }
     const url = PUBLIC_PREFIX + path.split('/').map(encodeURIComponent).join('/');
     const ins = await db.from('homework_attachments').insert({
       class_name: S.cls, date: p.date, subject: p.subject, lesson_index: p.idx,
-      url: url, hash: hash, file_name: raw.name.slice(0, 120), created_by: S.user ? S.user.id : null
-    }).select('id,date,subject,lesson_index,url,hash,file_name').single();
-    if (ins.error) { await removeStorage(url); toast('Вложение: ' + (ins.error.message || humanError(ins.error)), 'danger'); continue; }
+      url: url, thumb_url: thumbUrl, hash: hash, file_name: raw.name.slice(0, 120), created_by: S.user ? S.user.id : null
+    }).select('id,date,subject,lesson_index,url,thumb_url,hash,file_name').single();
+    if (ins.error) {
+      await removeStorage(url);
+      if (thumbUrl) await removeStorage(thumbUrl);
+      toast('Вложение: ' + (ins.error.message || humanError(ins.error)), 'danger');
+      continue;
+    }
     if (!S.att[key]) S.att[key] = [];
     S.att[key].push(ins.data);
     ok++;
