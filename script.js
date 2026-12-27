@@ -2089,3 +2089,35 @@ function hwDone(k) {
 }
 render = rcWrap(render);
 refreshCounters = rcWrap(refreshCounters);
+/* ================= МИНИАТЮРЫ ================= */
+const IMG_THUMB_SIDE = 320;
+async function makeThumb(file) {
+  const ext = String(file.name.split('.').pop() || '').toLowerCase();
+  if (!IMG_EXT[ext]) return null;
+  let bmp = null;
+  try {
+    bmp = typeof createImageBitmap === 'function'
+      ? await createImageBitmap(file, { imageOrientation: 'from-image' })
+      : await new Promise(function (res, rej) {
+          const u = URL.createObjectURL(file);
+          const im = new Image();
+          im.onload = function () { URL.revokeObjectURL(u); res(im); };
+          im.onerror = function () { URL.revokeObjectURL(u); rej(new Error('decode')); };
+          im.src = u;
+        });
+    const w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight;
+    if (!w || !h) return null;
+    const k = Math.min(1, IMG_THUMB_SIDE / Math.max(w, h));
+    const cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
+    const cv = document.createElement('canvas');
+    cv.width = cw; cv.height = ch;
+    cv.getContext('2d').drawImage(bmp, 0, 0, cw, ch);
+    if (bmp.close) bmp.close();
+    const blob = await new Promise(function (res) { cv.toBlob(res, 'image/webp', 0.7); });
+    if (!blob) return null;
+    return new File([blob], 't.webp', { type: 'image/webp' });
+  } catch (e) {
+    if (bmp && bmp.close) { try { bmp.close(); } catch (e2) {} }
+    return null;
+  }
+}
