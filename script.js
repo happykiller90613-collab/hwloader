@@ -1770,8 +1770,9 @@ function paintToolbar() {
   ];
   items.forEach(function (m) {
     const b = $(m[0]);
-    if (!b) return;
-    if (b.dataset.ico !== m[2]) { b.innerHTML = m[1]; b.dataset.ico = m[2]; }
+    if (!b || b.dataset.ico === m[2]) return;
+    b.innerHTML = m[1];
+    b.dataset.ico = m[2];
     b.title = m[2];
     b.setAttribute('aria-label', m[2]);
     b.classList.add('ico');
