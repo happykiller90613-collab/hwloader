@@ -2058,7 +2058,10 @@ async function cleanStorage() {
       db.from('homework_attachments').select('url,thumb_url').limit(5000),
       db.from('homework').select('media_url').not('media_url', 'is', null).limit(5000)
     ]);
-    (r[0].data || []).forEach(function (x) { const p = pathFromUrl(x.url); if (p) refs[p] = 1; });
+    (r[0].data || []).forEach(function (x) {
+  const p = pathFromUrl(x.url); if (p) refs[p] = 1;
+  const t = pathFromUrl(x.thumb_url); if (t) refs[t] = 1;
+});
     (r[1].data || []).forEach(function (x) { const p = pathFromUrl(x.media_url); if (p) refs[p] = 1; });
     const orphans = [];
     for (const cls in CLASS_CODE) {
