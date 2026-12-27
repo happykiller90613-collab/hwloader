@@ -757,6 +757,7 @@ on('schedule', 'click', function (e) {
   else if (act === 'delatt') deleteAttachment(key, el.dataset.att || null, el.dataset.legacy === '1');
   else if (act === 'delfile') deleteFile(key);
   else if (act === 'done') toggleDone(key, el);
+  else if (act === 'tpl') { const ta = el.closest('.row').querySelector('textarea'); if (ta) openTplMenu(el, ta); }
   else if (act === 'revert') {
     localStorage.removeItem(draftKey(key));
     render(); toast('Черновик сброшен', 'warn');
