@@ -514,10 +514,9 @@ return allAtt(kk).some(function (a) { return attName(a).toLowerCase().indexOf(q)
           if (draft != null && draft !== content) body += '<span class="badge draft">черновик</span>';
           body += '</div><textarea class="ta" rows="2" maxlength="' + MAX_TEXT + '" placeholder="ДЗ…" data-key="' + esc(k) + '">' + esc(val) + '</textarea>';
           body += '<div class="row-actions"><span class="btn btn-ghost btn-sm file-label">Файлы<input type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.txt"></span>' +
-            '<button class="btn btn-ghost btn-sm" data-act="tpl" data-key="' + esc(k) + '" type="button">Шаблоны</button>' +
+'<button class="btn btn-ghost btn-sm" data-act="tpl" data-key="' + esc(k) + '" type="button">Шаблоны</button>' +
 '<button class="btn btn-primary btn-sm" data-act="save" data-key="' + esc(k) + '" type="button">Сохранить текст</button>' +
-            '<button class="btn btn-ghost btn-sm" data-act="revert" data-key="' + esc(k) + '" type="button">Из базы</button></div>';
-          files.forEach(function (a) {
+(draft != null && draft !== content ? '<button class="btn btn-ghost btn-sm" data-act="revert" data-key="' + esc(k) + '" type="button">Из базы</button>' : '') + '</div>';          files.forEach(function (a) {
             body += '<div class="file-chip"><a href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">' + esc(attName(a)) + '</a>' +
               '<button class="del-btn" data-act="delatt" data-key="' + esc(k) + '" data-att="' + esc(a.id || '') + '" data-legacy="' + (a.legacy ? '1' : '0') + '" type="button">×</button></div>';
           });
