@@ -1570,7 +1570,7 @@ let LB = null;
 function lbCollect(row) {
   const out = [];
   Array.prototype.forEach.call(row.querySelectorAll('.thumb, .file-btn, .file-chip a'), function (n) {
-    const u = n.getAttribute('src') || n.getAttribute('href') || '';
+    const u = n.getAttribute('data-full') || n.getAttribute('src') || n.getAttribute('href') || '';
     if (!isImg(u)) return;
     if (out.some(function (x) { return x.url === u; })) return;
     out.push({ url: u, name: (n.textContent || '').replace(/^(Открыть|Скачать)\s*/, '').trim() || 'фото' });
