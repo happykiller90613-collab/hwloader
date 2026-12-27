@@ -1790,6 +1790,8 @@ const ICO = {
 };
 
 function paintToolbar() {
+  const rb = $('refreshBtn');
+  if (rb) rb.remove();
   const items = [
     ['onlyTodoBtn', S.onlyTodo ? ICO.eyeOff : ICO.eye, S.onlyTodo ? 'Показать все' : 'Скрыть выполненные'],
     ['scheduleEditBtn', ICO.calendar, 'Редактировать расписание'],
