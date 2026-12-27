@@ -1431,7 +1431,7 @@ function dayKeys(i) {
 }
 function doneCount(keys) {
   let n = 0;
-  for (let i = 0; i < keys.length; i++) if (localStorage.getItem(doneKey(keys[i])) === '1') n++;
+  for (let i = 0; i < keys.length; i++) if (hwDone(keys[i])) n++;
   return n;
 }
 function refreshCounters() {
