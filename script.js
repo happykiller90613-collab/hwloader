@@ -515,7 +515,7 @@ return allAtt(kk).some(function (a) { return attName(a).toLowerCase().indexOf(q)
           });
         } else {
           body += '</div>';
-          const isDone = localStorage.getItem(doneKey(k)) === '1';
+          const isDone = hwDone(k);
           if (content.trim()) body += '<button class="hw-text' + (isDone ? ' done' : '') + '" data-act="done" data-key="' + esc(k) + '" type="button">' + esc(content) + '</button>';
           else if (files.length) body += '<button class="hw-text' + (isDone ? ' done' : '') + '" data-act="done" data-key="' + esc(k) + '" type="button">Отметить выполненным</button>';
           else body += '<span class="empty">' + (r && content === '' ? 'Ничего не задано' : 'Пока неизвестно') + '</span>';
