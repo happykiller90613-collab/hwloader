@@ -2219,3 +2219,31 @@ window.addEventListener('scroll', function (e) {
   closeTplMenu();
 }, true);
 window.addEventListener('resize', closeTplMenu);
+/* ================= РЕЖИМ РЕДАКТИРОВАНИЯ ================= */
+function editMode() { return canEdit() && !!S.editMode; }
+
+function setEditMode(on) {
+  const act = document.activeElement;
+  if (act && act.classList && act.classList.contains('ta') && act.dataset && act.dataset.key) {
+    clearTimeout(draftTimer);
+    localStorage.setItem(draftKey(act.dataset.key), act.value);
+  }
+  S.editMode = !!on;
+  saveSettingsToStorage();
+  render();
+  toast(S.editMode ? 'Режим редактирования' : 'Режим чтения', 'success');
+}
+
+(function injectEditToggle() {
+  const anchor = $('scheduleEditBtn');
+  const bar = anchor && anchor.parentNode;
+  if (!bar || $('editModeBtn')) return;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.id = 'editModeBtn';
+  b.className = 'btn btn-ghost ico hidden';
+  b.innerHTML = svgIcon('<path d="M4 20h4l10.5-10.5a2.1 2.1 0 00-3-3L5 17v3z"/><path d="M13.5 6.5l4 4"/>');
+  bar.insertBefore(b, anchor);
+  b.addEventListener('click', function () { setEditMode(!S.editMode); });
+  paintToolbar();
+})();
