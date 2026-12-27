@@ -2055,7 +2055,7 @@ async function cleanStorage() {
   try {
     const refs = {};
     const r = await Promise.all([
-      db.from('homework_attachments').select('url').limit(5000),
+      db.from('homework_attachments').select('url,thumb_url').limit(5000),
       db.from('homework').select('media_url').not('media_url', 'is', null).limit(5000)
     ]);
     (r[0].data || []).forEach(function (x) { const p = pathFromUrl(x.url); if (p) refs[p] = 1; });
