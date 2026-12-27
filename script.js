@@ -1942,7 +1942,7 @@ async function backupExport() {
   try {
     const [hw, at, ex] = await Promise.all([
       db.from('homework').select('date,subject,lesson_index,content,media_url,media_hash,author_name,updated_at').eq('class_name', S.cls).limit(5000),
-      db.from('homework_attachments').select('date,subject,lesson_index,url,hash,file_name').eq('class_name', S.cls).limit(5000),
+      db.from('homework_attachments').select('date,subject,lesson_index,url,thumb_url,hash,file_name').eq('class_name', S.cls).limit(5000),
       db.from('schedule_exceptions').select('week_start,day_of_week,original_subject,original_position,action,new_position').eq('class_name', S.cls).limit(5000)
     ]);
     if (hw.error) throw hw.error;
