@@ -463,7 +463,7 @@ function paintFresh(state) {
 function render() {
   const box = $('schedule');
   if (!box) return;
-  const editable = canEdit();
+  const editable = editMode();
   const q = S.q.trim().toLowerCase();
   const todayStr = ymd(new Date());
   const tomorrowStr = nextSchoolDay();
