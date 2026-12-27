@@ -405,13 +405,17 @@ function schedulePrefetch() {
   prefetchTimer = setTimeout(function () {
     const idle = window.requestIdleCallback || function (f) { return setTimeout(f, 1200); };
     idle(function () {
-      [addDays(S.monday, -7), addDays(S.monday, 7)].forEach(function (m) {
+      const weeks = [addDays(S.monday, 7), addDays(S.monday, -7)];
+      let i = 0;
+      (function next() {
+        if (i >= weeks.length) return;
+        const m = weeks[i++];
         const wid = S.cls + '|' + ymd(m);
-        if (readCache(wid)) return;
+        if (readCache(wid)) { next(); return; }
         fetchWeek(m).then(function (w) {
           try { localStorage.setItem('hw_cache|' + wid, JSON.stringify(packWeek(w))); } catch (e) {}
-        }).catch(function () {});
-      });
+        }).catch(function () {}).then(next);
+      })();
     }, { timeout: 5000 });
   }, 700);
 }
