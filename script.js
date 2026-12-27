@@ -719,6 +719,7 @@ async function deleteAttachment(key, id, legacy) {
       return;
     }
     await removeStorage(a.url);
+if (a.thumb_url) await removeStorage(a.thumb_url);
     const pp = keyParts(key);
     await logHw('hw_file_delete', pp.subject, pp.date, pp.idx, attName(a));
   });
