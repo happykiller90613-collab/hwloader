@@ -1454,7 +1454,7 @@ function refreshCounters() {
 
 function toggleDone(key, btn) {
   const k = doneKey(key);
-  const was = localStorage.getItem(k) === '1';
+  const was = hwDone(key);
   if (was) localStorage.removeItem(k); else localStorage.setItem(k, '1');
   if (S.onlyTodo) { render(); return; }
   if (btn) btn.classList.toggle('done', !was);
