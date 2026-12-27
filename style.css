@@ -354,3 +354,4 @@ html.no-scroll body{overflow:visible}
 .tpl-del{margin-left:auto;color:var(--dim);font-size:15px;padding:0 4px}
 .tpl-del:hover{color:var(--danger,#f87171)}
 .tpl-sep{height:1px;margin:5px 4px;background:var(--line)}
+.btn.ico.on{border-color:var(--green);color:var(--green);background:rgba(16,185,129,.12)}
